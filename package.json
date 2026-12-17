@@ -18,9 +18,14 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@radix-ui/react-select": "2.5.0",
+    "@radix-ui/react-toggle-group": "1.2.5",
+    "@radix-ui/react-tooltip": "1.5.0",
+    "@tailwindcss/postcss": "4.3.5",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
     "zod": "4.6.7"
   },
   "devDependencies": {

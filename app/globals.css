@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-*: initial;
+  --color-bg: #f7f7f5;
+  --color-card: #ffffff;
+  --color-ink: #1c1c1a;
+  --color-muted: #75756e;
+  --color-faint: #9a9a93;
+  --color-line: #e7e6e1;
+  --color-line-soft: #f2f1ed;
+  --color-accent: #4b5bd6;
+
+  --color-on-track: #0e8a6b;
+  --color-at-risk: #b57a17;
+  --color-off-track: #c04a3b;
+  --color-on-track-tint: #cfe8de;
+  --color-at-risk-tint: #f0dcb4;
+  --color-off-track-tint: #efc4bd;
+
+  --color-attainment-88: #c04a3b;
+  --color-attainment-94: #dd8c6e;
+  --color-attainment-100: #efd9a8;
+  --color-attainment-104: #9cc9b4;
+  --color-attainment-108: #0e8a6b;
+  --color-not-in-portfolio: #edece7;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --text-metric: 25px;
+  --text-metric--font-weight: 600;
+  --text-title: 16px;
+  --text-title--font-weight: 600;
+  --text-section: 13px;
+  --text-section--font-weight: 600;
+  --text-body: 13px;
+  --text-label: 12px;
+  --text-caption: 11px;
+
+  --radius-card: 14px;
+  --radius-control: 10px;
+  --radius-small: 8px;
+  --radius-cell: 4px;
+
+  --shadow-card: 0 1px 2px rgba(28, 28, 26, 0.04);
+
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+}
+
+@layer base {
+  body {
+    @apply bg-bg font-sans text-body text-ink;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation: none !important;
+  }
+}

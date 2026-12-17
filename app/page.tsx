@@ -5,6 +5,7 @@ import { HeatMap } from '@/components/charts/heat-map/HeatMap';
 import { Breadcrumb } from '@/components/dashboard/Breadcrumb';
 import { MarketsTable } from '@/components/dashboard/MarketsTable';
 import { SelectorBar } from '@/components/dashboard/SelectorBar';
+import { ThresholdForm } from '@/components/dashboard/ThresholdForm';
 import { dataset } from '@/lib/data/dataset';
 import { attainmentGrid } from '@/lib/data/heat-map';
 import { marketMapRows } from '@/lib/data/map';
@@ -48,13 +49,14 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             currency={meta.currency}
             scopeLabel={scopeLabel(catalog, url.period, url.productId)}
           />
-          <div className="grid gap-3.5 lg:grid-cols-2">
+          <div className="grid gap-3.5 lg:grid-cols-[1fr_1fr_0.62fr]">
             <HeatMap grid={attainmentGrid(dataset, scope, url.period)} />
             <MarketsTable
               rows={marketRows(dataset, scope, url.period)}
               currency={meta.currency}
               statusPeriod={meta.latestPeriod}
             />
+            <ThresholdForm />
           </div>
         </main>
       </Suspense>

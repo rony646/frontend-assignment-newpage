@@ -14,100 +14,108 @@ Live: https://frontend-assignment-newpage.vercel.app
 
 ![The dashboard drilled into Germany with the assistant collapsed to a slim strip on the right, so the map and charts take the full width](public/screenshots/dashboard-assistant-collapsed.png)
 
-> Draft. TODO sections get written as the code lands.
-
 ## Setup
 
 ```bash
-pnpm install
-pnpm dev
+npm install
+npm run dev
 ```
 
-Node 22. No env vars, no database, no keys. The data and the assistant fixtures are files in `data/`.
+Other scripts: `npm test`, `npm run test:e2e` (run `npm run test:e2e:install` once first), `npm run typecheck`, `npm run lint`, `npm run build`.
 
-## The assistant is faked
-
-`app/api/chat/route.ts` picks a fixture by keyword and streams it back token by token over SSE. No model, no network call. It follows the contract from `CONTRACT.md`.
-
-The dashboard numbers all come from `data/data.json`, and every figure the assistant cites points back to a row in it.
+Every number the assistant cites points back to a row in `data/data.json`.
 
 ## How it is put together
 
-TODO — the real component tree once it exists.
+```
+app/
+  page.tsx              server component, reads the data and does the maths
+  api/chat/route.ts     picks a fixture by keyword and streams it over SSE
+  api/thresholds/route.ts  a mock save that fails on purpose for one input
+components/
+  ui/                   plain components, no data access
+  charts/               one folder per chart, each with its own table
+  chat/                 the assistant rail
+  dashboard/            tiles, selectors, tables, the threshold form
+lib/
+  schemas/              Zod schemas
+  data/                 the maths, plain functions
+  format/               numbers, money, percentages, dates
+  geo/                  the map atlas and country matching
+  stream/               SSE parser, reader, reducer, hook
+  url/                  the state that lives in the URL
+  theme/                design tokens, shared with the charts
+```
 
-Planned folders:
+`page.tsx` runs on the server. It reads the data once, does all the maths there, and hands finished numbers to the charts. The charts never see the dataset, which is why `lib/data` has no React in it and is easy to test.
 
-- `app/` routes and the SSE handler
-- `components/ui` dumb components, no data access
-- `components/charts` one folder per chart, each with its own table view
-- `lib/schemas` Zod schemas
-- `lib/data` aggregation, pure functions
-- `lib/url` search-param state
+A drill works like this: you click a country, the map writes a new query string, the server renders again with the new scope, and every panel gets new numbers. No chart recalculates anything.
 
-Server state is just the dataset, read on the server. Nothing refetches, so there is no cache layer.
+### Server and client state
 
-Client state splits in two. What should be shareable goes in the URL: drill path, selection, period, mode. What is throwaway stays local: the running stream, partial text, form drafts.
+The data is server state. It is read on the server and never refetched, so there is no cache layer and no query library.
 
-The only mutation is the threshold form. It updates optimistically and rolls back if the save fails.
+For the rest I asked one question: should a link carry it?
+
+If yes, it goes in the URL — the drill, market, product, period, comparison, mode and sorting. `?market=de&product=veltrix&period=2026-03` is the whole screen. Send it to someone and they see what you see.
+
+If no, it stays local — the running stream, the partial text, the form draft, whether the rail is collapsed.
+
+The only thing that changes data is the threshold form. It updates on screen straight away and rolls back if the save fails.
 
 ## Decisions
 
-Longer version with the alternatives in [NOTES.md](./NOTES.md).
+**Tailwind 4 with the tokens in CSS, Radix for the primitives.** The tokens are written once in `globals.css` and `lib/theme/tokens.ts` hands the same values to the charts. So a status colour cannot be one shade on a badge and another on a chart cell. Radix gives me the select, the segmented control and the tooltip with keyboard behaviour I would not get right by hand in a day. I skipped shadcn/ui because I would be shipping copied code I had not read, and MUI because it fights Tailwind and brings weight I do not need.
 
-**Next 16 + React 19, pinned versions.** Next 15 is end-of-life on 31 Jan 2027. React 19 gives me `useOptimistic`, which is the rollback the form needs anyway.
+**Streaming with** `fetch` **and** `POST`**, not** `EventSource`**.** `EventSource` only does GET and cannot send a body, and I need to send the question plus what is on screen. The reading side is split into three small pieces: one turns bytes into events, one deals with chunks that cut a character in half, one turns events into state. All three are plain functions, so the awkward cases are cheap to test.
 
-**No tRPC.** It solves type safety between two separate builds. This is one project, so importing the type does the same thing for free. It would also mean replacing the SSE contract they gave me.
+**Recharts, and react-simple-maps for the map.** Recharts does the radar, the time series and the sparklines, and its `accessibilityLayer` gives keyboard navigation for free. I skipped ECharts because canvas means building every accessible version by hand, Nivo because it has not shipped since May 2025, and visx because I would not have finished. The map is SVG from the 110m atlas installed as a dependency, with a small alias table for country names that do not match the dataset.
 
-**No TanStack Query.** Nothing refetches. A cache here is weight I would have to explain.
+**The heat map is a real** `<table>`**.** Markets by months is already a table. Writing it as one means the accessible version is the chart, not a second thing to keep in sync.
 
-**Zod at the edges.** The thing that actually breaks typing is JSON coming in untyped. Parse it on the way in and infer the types from the schema.
-
-**Recharts, plus react-simple-maps for the map.** Recharts does radar, time-series and scatter, and its `accessibilityLayer` gives keyboard navigation for free. I skipped ECharts because canvas means building every accessible alternative by hand, Nivo because it has not shipped since May 2025, and visx because I would not finish it in a day.
-
-**The heat map is a `<table>`.** Markets by months already is a table. Writing it as one means the accessible version is the chart, not a second thing to keep in sync.
-
-**Tailwind 4, tokens in CSS.** The status colours are defined once and used by both the classes and the charts.
+**URL state with** `useSearchParams` **and a typed wrapper, no library.** Every selector reads and writes through it and keeps no copy of its own. I looked at nuqs and passed: for seven parameters a thin wrapper is less to explain than a dependency.
 
 ## Telling AI output from real data
 
-This is the part I spent most time on.
+Answers sit in their own card, tinted and labelled, always with a confidence badge, including when confidence is low or when it refuses to answer. Numbers inside an answer are chips carrying the market and period, and clicking one moves the dashboard to that row. Under each answer there is a list of sources.
 
-Answers sit in their own box, labelled as generated, always with a confidence badge — including when confidence is low or when it refuses to answer. Numbers inside an answer are chips that carry the market and period and link to the row. Under each answer there is an evidence list.
-
-Tables, charts and saved settings carry no AI marking at all. Nothing generated is styled to look like them.
+Tables, charts and saved settings carry no AI marking at all, and nothing generated is made to look like them.
 
 When the data cannot answer, it says so and cites nothing instead of guessing.
 
 ## Accessibility
 
-TODO — what I covered and what I did not.
+Aiming at WCAG 2.1 AA. Colour is never the only signal. Every status has a label and a shape: circle, triangle, square. The attainment scale is the same five steps on the map and in the heat map, so one number is never two colours.
 
-Aiming at WCAG 2.1 AA. Colour is never the only signal: every status has a label and a shape. Each chart has a table view. Data points are reachable by keyboard. The streaming indicator stops moving under `prefers-reduced-motion`.
+Every chart has a table with the same numbers. The heat map already is one, and each cell is a button that reads "Germany, Mar 2026: 92.2% attainment".
+
+Countries, cells and citations are real buttons, so the keyboard reaches everything. The map has a written summary of what it shows. Streaming answers and the save confirmation are live regions, so changes get announced without stealing focus. Sparklines are decoration and hidden from screen readers. `prefers-reduced-motion` turns off every transition, including the streaming caret.
+
+What I would add: contrast measured with a tool instead of judged by eye, a test with a real screen reader, a skip link, and axe in CI.
 
 ## Testing
 
-TODO — what actually got covered.
+300 unit tests and one end-to-end run.
 
-Vitest and Testing Library for the stream reducer, citation lookup, formatters and the form. One Playwright happy path on Chromium. I skipped visual regression and cross-browser runs.
+The unit tests cover the maths, the formatters, the stream reader and the components. The numbers are checked against figures I worked out by hand from `data.json`, which is how I know the dashboard is not confidently wrong. The stream cases get the most attention: a cut-off stream, a dropped connection, an abstain, an error with retry, a stop that keeps the text so far.
 
-## Production
+The end-to-end run is Playwright on Chromium, against a production build: land, drill into a market, ask a question, wait for the stream, click a citation, check the dashboard moved. I picked Playwright because it is light and fast, and one browser is enough signal here.
 
-TODO — performance budget, error tracking, caching, CI, and which of those are actually wired up here.
+## How I used AI to build it
 
-## Standards
+I made the technical decisions first, then designed the screens, then set the project rules, and only then wrote code.
 
-Kept: strict TypeScript with no `any`, ESLint and Prettier as the only source of truth, Conventional Commits behind a pre-commit hook, no code comments, component boundaries enforced by a lint rule.
+The rules live in the repo. `AGENTS.md` holds the project rules, and I used that name rather than `CLAUDE.md` so they are not tied to one tool. `design/DESIGN.md` is the visual contract — tokens, the attainment scale, spacing, motion — and it ends with a list of questions the agent has to bring to me instead of deciding alone. `design/mock-dashboard.html` is a throwaway mock built on the real numbers, used to settle the layout before any component existed. Nothing imports it. `NOTES.md` is where decisions went as I made them.
 
-Dropped on purpose: TODO.
+Then I created the tasks in Linear with Claude, 25 of them, each tagged with its phase and its dependencies. Two reasons: traceability, and cutting the work into small pieces so each change arrives as a small PR I can actually review.
 
-## How I used AI
-
-Project rules live in `AGENTS.md` at the root. I used `AGENTS.md` rather than `CLAUDE.md` so the rules are not tied to one tool. `design/DESIGN.md` is the visual contract, and it ends with a short list of questions the agent has to ask me instead of answering itself.
-
-I decide first and build second. `NOTES.md` is where decisions go as I make them, with what I considered and what it cost me. Design came before code: `design/mock-dashboard.html` is a throwaway mock built on the real numbers, used to settle the layout and pull the tokens out. Nothing imports it.
-
-Do's and don'ts: TODO.
+For the code I used Claude Code with several cloud workstreams running at once, so more than one task moved in parallel. For small fixes, and for running and testing commands locally, I used Grok Build (Cursor).
 
 ## With more time
 
-TODO.
+1. An error boundary per panel. A render error in one chart takes the page down today.
+2. `web-vitals` and error tracking wired up. Neither is in here.
+3. Cut the first load: lazy-load the charts below the fold and split the map out.
+4. Contrast measured properly and axe in CI.
+5. Narrow screens. The layout is built for 1440 and the rail collapses, but I did not design the phone case and would rather say that than ship a guess.
+6. Make the assistant answer from the scope on screen instead of matching a keyword, still from fixtures with no model.

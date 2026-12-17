@@ -1,6 +1,7 @@
-import type { Dataset, Period, Status } from '@/lib/schemas/dataset';
+import type { Dataset, Period } from '@/lib/schemas/dataset';
 
 import { attainmentPct, growthPct, sumSeries } from './aggregate';
+import { statusKpi, type StatusKpi } from './status';
 
 export type MarketMapRow = {
   id: string;
@@ -9,7 +10,7 @@ export type MarketMapRow = {
   revenue: number;
   growthPct: number;
   attainmentPct: number;
-  status: Status;
+  statusKpi: StatusKpi;
 };
 
 export type AttainmentSummary = {
@@ -39,7 +40,7 @@ export function marketMapRows(
       revenue: totals.actual,
       growthPct: growthPct(totals),
       attainmentPct: attainmentPct(totals),
-      status: market.kpis.status,
+      statusKpi: statusKpi(market),
     };
   });
 }

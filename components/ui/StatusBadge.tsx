@@ -1,4 +1,5 @@
-import type { Status, StatusShape } from '@/lib/theme/tokens';
+import type { Status } from '@/lib/schemas/dataset';
+import type { StatusShape } from '@/lib/theme/tokens';
 import { STATUS_TOKENS } from '@/lib/theme/tokens';
 
 type StatusBadgeProps = {

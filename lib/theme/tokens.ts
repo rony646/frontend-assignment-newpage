@@ -1,6 +1,4 @@
-export const STATUSES = ['on_track', 'at_risk', 'off_track'] as const;
-
-export type Status = (typeof STATUSES)[number];
+import type { Status } from '@/lib/schemas/dataset';
 
 export type StatusShape = 'circle' | 'triangle' | 'square';
 

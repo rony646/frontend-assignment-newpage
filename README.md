@@ -12,6 +12,8 @@ Live: https://frontend-assignment-newpage.vercel.app
 
 ![The assistant declining "Will sales grow next year?" with low confidence and no citations, because the data ends in May 2026](public/screenshots/assistant-abstain.png)
 
+![The dashboard drilled into Germany with the assistant collapsed to a slim strip on the right, so the map and charts take the full width](public/screenshots/dashboard-assistant-collapsed.png)
+
 > Draft. TODO sections get written as the code lands.
 
 ## Setup

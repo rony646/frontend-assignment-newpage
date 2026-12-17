@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dataset } from '@/lib/data/dataset';
 import { SUGGESTED_QUESTIONS } from '@/lib/data/suggested-questions';
 import type { StreamEvent } from '@/lib/schemas/stream';
+import { ENDED_EARLY_MESSAGE } from '@/lib/stream/read-answer-stream';
 import { UrlStateProvider } from '@/lib/url/use-url-state';
 import { navigation, setQuery } from '@/tests/support/navigation';
 
@@ -27,6 +28,7 @@ const QUESTION = 'Why did Germany dip in March?';
 
 type FakeStream = {
   send: (event: StreamEvent) => Promise<void>;
+  close: () => Promise<void>;
   requests: string[];
 };
 
@@ -54,6 +56,12 @@ function fakeStream(): FakeStream {
       await act(async () => {
         await vi.waitFor(() => expect(controller).not.toBeNull());
         controller?.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+      });
+    },
+    close: async () => {
+      await act(async () => {
+        await vi.waitFor(() => expect(controller).not.toBeNull());
+        controller?.close();
       });
     },
   };
@@ -199,5 +207,93 @@ describe('AssistantRail', () => {
     await stream.send({ type: 'done', kind: 'low_confidence', citations: [], confidence: 'low' });
 
     expect(within(evidence()).getByText('No sources cited')).toBeDefined();
+  });
+
+  it('keeps a normal answer free of uncertainty markers', async () => {
+    const stream = fakeStream();
+    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    askQuestion();
+
+    await stream.send({ type: 'token', value: 'Germany dipped.' });
+    await stream.send({ type: 'done', kind: 'normal', citations: [], confidence: 'high' });
+
+    expect(answerCard().dataset.kind).toBe('normal');
+    expect(within(answerCard()).queryByText('Uncertain answer')).toBeNull();
+    expect(within(answerCard()).queryByRole('alert')).toBeNull();
+  });
+
+  it('marks a low confidence answer as uncertain and keeps its text and evidence', async () => {
+    const stream = fakeStream();
+    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    askQuestion();
+
+    await stream.send({ type: 'token', value: 'Italy is likely the cause.' });
+    await stream.send({
+      type: 'done',
+      kind: 'low_confidence',
+      citations: [{ marketId: 'it', period: '2026-05' }],
+      confidence: 'low',
+    });
+
+    expect(answerCard().dataset.kind).toBe('low_confidence');
+    expect(within(answerCard()).getByText('Uncertain answer')).toBeDefined();
+    expect(within(answerCard()).getByText('Low confidence')).toBeDefined();
+    expect(within(answerCard()).getByText(/Italy is likely the cause/)).toBeDefined();
+    expect(within(evidence()).getByText('Evidence · 1 source')).toBeDefined();
+  });
+
+  it('replaces an abstained answer and hands the question back for editing', async () => {
+    const stream = fakeStream();
+    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    askQuestion();
+
+    await stream.send({ type: 'token', value: 'I have no data for next year.' });
+    await stream.send({ type: 'done', kind: 'abstain', citations: [], confidence: 'low' });
+
+    expect(answerCard().dataset.kind).toBe('abstain');
+    expect(within(answerCard()).getByText("Can't answer this from the data")).toBeDefined();
+    expect(within(answerCard()).getByText('Low confidence')).toBeDefined();
+    expect(within(answerCard()).queryByRole('region')).toBeNull();
+
+    fireEvent.click(within(answerCard()).getByRole('button', { name: 'Edit question' }));
+
+    const input = screen.getByLabelText<HTMLInputElement>('Ask about the data');
+    expect(input.value).toBe(QUESTION);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('shows the error message with a Retry that re-sends the same question', async () => {
+    const stream = fakeStream();
+    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    askQuestion();
+
+    await stream.send({ type: 'error', message: 'The model service timed out.' });
+
+    expect(answerCard().dataset.kind).toBe('error');
+    const alert = within(answerCard()).getByRole('alert');
+    expect(within(alert).getByText('The model service timed out.')).toBeDefined();
+    expect(within(alert).queryByText('The text above is unfinished.')).toBeNull();
+
+    fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
+
+    const body = JSON.stringify({ question: QUESTION });
+    expect(stream.requests).toEqual([body, body]);
+    expect(within(answerCard()).queryByRole('alert')).toBeNull();
+  });
+
+  it('treats a stream that closes before done as an error and keeps the partial text', async () => {
+    const stream = fakeStream();
+    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    askQuestion();
+
+    await stream.send({ type: 'token', value: 'Germany fell ' });
+    await stream.close();
+
+    const alert = within(answerCard()).getByRole('alert');
+    expect(answerCard().dataset.kind).toBe('error');
+    expect(within(alert).getByText(ENDED_EARLY_MESSAGE)).toBeDefined();
+    expect(within(alert).getByText('The text above is unfinished.')).toBeDefined();
+    expect(within(answerCard()).getByText(/^Germany fell$/)).toBeDefined();
+    expect(within(alert).getByRole('button', { name: 'Retry' })).toBeDefined();
   });
 });

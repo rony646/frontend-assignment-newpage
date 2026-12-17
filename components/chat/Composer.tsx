@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import type { FormEvent, Ref } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { FOCUS_RING } from '@/components/ui/focus';
@@ -8,13 +8,23 @@ import { TextInput } from '@/components/ui/TextInput';
 
 type ComposerProps = {
   streaming: boolean;
+  draft: string;
+  onDraftChange: (draft: string) => void;
+  inputRef: Ref<HTMLInputElement>;
   suggestions: readonly string[];
   onAsk: (question: string) => void;
   onStop: () => void;
 };
 
-export function Composer({ streaming, suggestions, onAsk, onStop }: ComposerProps) {
-  const [draft, setDraft] = useState('');
+export function Composer({
+  streaming,
+  draft,
+  onDraftChange,
+  inputRef,
+  suggestions,
+  onAsk,
+  onStop,
+}: ComposerProps) {
   const question = draft.trim();
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -23,7 +33,7 @@ export function Composer({ streaming, suggestions, onAsk, onStop }: ComposerProp
       return;
     }
     onAsk(question);
-    setDraft('');
+    onDraftChange('');
   }
 
   return (
@@ -31,9 +41,10 @@ export function Composer({ streaming, suggestions, onAsk, onStop }: ComposerProp
       <form onSubmit={submit} className="flex items-end gap-2">
         <div className="flex-1">
           <TextInput
+            ref={inputRef}
             label="Ask about the data"
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => onDraftChange(event.target.value)}
             className="w-full"
           />
         </div>

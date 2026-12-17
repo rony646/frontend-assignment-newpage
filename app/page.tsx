@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 
 import { ChoroplethPanel } from '@/components/charts/choropleth/ChoroplethPanel';
 import { HeatMap } from '@/components/charts/heat-map/HeatMap';
+import { RadarPanel } from '@/components/charts/radar/RadarPanel';
 import { Breadcrumb } from '@/components/dashboard/Breadcrumb';
 import { TimeSeriesPanel } from '@/components/charts/time-series/TimeSeriesPanel';
 import { MarketsTable } from '@/components/dashboard/MarketsTable';
@@ -11,6 +12,7 @@ import { dataset } from '@/lib/data/dataset';
 import { attainmentGrid } from '@/lib/data/heat-map';
 import { marketMapRows } from '@/lib/data/map';
 import { marketRows } from '@/lib/data/markets-table';
+import { radarComparison } from '@/lib/data/radar';
 import { scopeName } from '@/lib/data/selection';
 import { largestDrop, timeSeriesPoints } from '@/lib/data/time-series';
 import { formatPeriod } from '@/lib/format/period';
@@ -55,6 +57,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               scopeLabel={scopeLabel(catalog, url.period, url.productId)}
             />
             <div className="flex flex-col gap-3.5">
+              <RadarPanel
+                comparison={radarComparison(dataset, url, url.period)}
+                periodLabel={formatPeriod(url.period)}
+              />
               <TimeSeriesPanel
                 scopeName={scopeName(url, catalog)}
                 points={points}

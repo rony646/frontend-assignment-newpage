@@ -5,6 +5,7 @@ import { ComposableMap, Geographies, Geography, type GeographyProps } from 'reac
 
 import type { MarketMapRow } from '@/lib/data/map';
 import { countries, MAP_SIZE, mapProjection } from '@/lib/geo/atlas';
+import { useStatusOf } from '@/lib/thresholds/use-thresholds';
 import { attainmentColor } from '@/lib/theme/tokens';
 
 import { marketLabel } from './labels';
@@ -41,6 +42,7 @@ export function ChoroplethMap({
   labelledBy,
   describedBy,
 }: ChoroplethMapProps) {
+  const statusOf = useStatusOf();
   const rowOf = (feature: MapFeature) => rowByCountry.get(countryName(feature));
   const isSelected = (feature: MapFeature) =>
     selectedMarketId !== null && rowOf(feature)?.id === selectedMarketId;
@@ -86,7 +88,7 @@ export function ChoroplethMap({
                 geography={feature}
                 role="button"
                 tabIndex={0}
-                aria-label={marketLabel(row)}
+                aria-label={marketLabel(row, statusOf(row.statusKpi))}
                 aria-pressed={selected}
                 onClick={() => onSelect(row.id)}
                 onKeyDown={onKeyDown(row.id)}

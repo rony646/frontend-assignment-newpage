@@ -5,6 +5,7 @@ import { Breadcrumb } from '@/components/dashboard/Breadcrumb';
 import { dataset } from '@/lib/data/dataset';
 import { marketMapRows, type MarketMapRow } from '@/lib/data/map';
 import { formatPercent } from '@/lib/format/number';
+import { ThresholdsProvider } from '@/lib/thresholds/use-thresholds';
 import { UrlStateProvider } from '@/lib/url/use-url-state';
 import { navigation, setQuery } from '@/tests/support/navigation';
 
@@ -23,8 +24,10 @@ const [firstRow] = rows;
 function renderPanel(panelRows: readonly MarketMapRow[] = rows) {
   return render(
     <UrlStateProvider catalog={dataset}>
-      <Breadcrumb />
-      <ChoroplethPanel rows={panelRows} currency="USD" scopeLabel="May 2026" />
+      <ThresholdsProvider>
+        <Breadcrumb />
+        <ChoroplethPanel rows={panelRows} currency="USD" scopeLabel="May 2026" />
+      </ThresholdsProvider>
     </UrlStateProvider>,
   );
 }

@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
+import { placeCitations, type CitationResult } from '@/lib/data/citations';
 import type { AnswerStatus } from '@/lib/stream/answer-reducer';
 import type { Confidence } from '@/lib/schemas/stream';
 
+import { CitationChip } from './CitationChip';
 import { ConfidenceBadge } from './ConfidenceBadge';
 import { StreamingCaret, StreamingIndicator } from './StreamingIndicator';
 
@@ -10,6 +12,7 @@ type AnswerCardProps = {
   status: AnswerStatus;
   text: string;
   confidence: Confidence | null;
+  citations: CitationResult[];
   children?: ReactNode;
 };
 
@@ -21,7 +24,19 @@ function countWords(text: string): number {
   return text.match(WORD_PATTERN)?.length ?? 0;
 }
 
-export function AnswerCard({ status, text, confidence, children }: AnswerCardProps) {
+function CitedText({ text, citations }: { text: string; citations: CitationResult[] }) {
+  return placeCitations(text, citations).map((sentence, index) => (
+    <Fragment key={index}>
+      {sentence.text.trimEnd()}
+      {sentence.citations.map((citation, citationIndex) => (
+        <CitationChip key={citationIndex} citation={citation} />
+      ))}
+      {sentence.text.slice(sentence.text.trimEnd().length)}
+    </Fragment>
+  ));
+}
+
+export function AnswerCard({ status, text, confidence, citations, children }: AnswerCardProps) {
   const streaming = status === 'streaming';
   return (
     <article
@@ -34,7 +49,11 @@ export function AnswerCard({ status, text, confidence, children }: AnswerCardPro
         <ConfidenceBadge status={status} confidence={confidence} />
       </header>
       <p className="leading-relaxed whitespace-pre-wrap">
-        {text.trimEnd()}
+        {citations.length > 0 ? (
+          <CitedText text={text.trimEnd()} citations={citations} />
+        ) : (
+          text.trimEnd()
+        )}
         {streaming ? <StreamingCaret /> : null}
       </p>
       {streaming ? <StreamingIndicator wordCount={countWords(text)} /> : null}

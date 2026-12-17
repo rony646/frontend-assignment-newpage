@@ -1,12 +1,15 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 
+import { resolveCitations } from '@/lib/data/citations';
 import { SUGGESTED_QUESTIONS } from '@/lib/data/suggested-questions';
 import { useAnswerStream } from '@/lib/stream/use-answer-stream';
+import { useUrlCatalog, useUrlState } from '@/lib/url/use-url-state';
 
 import { AnswerCard } from './AnswerCard';
 import { Composer } from './Composer';
+import { EvidenceBlock } from './EvidenceBlock';
 
 type AssistantRailProps = {
   scopeLabel: string;
@@ -19,6 +22,12 @@ export function AssistantRail({ scopeLabel }: AssistantRailProps) {
   const answer = useAnswerStream();
   const [question, setQuestion] = useState<string | null>(null);
   const streaming = answer.status === 'streaming';
+  const catalog = useUrlCatalog();
+  const { openScope } = useUrlState();
+  const citations = useMemo(
+    () => resolveCitations(answer.citations, catalog),
+    [answer.citations, catalog],
+  );
 
   function ask(next: string) {
     setQuestion(next);
@@ -50,7 +59,16 @@ export function AssistantRail({ scopeLabel }: AssistantRailProps) {
           </p>
         )}
         {answer.status === 'idle' ? null : (
-          <AnswerCard status={answer.status} text={answer.text} confidence={answer.confidence} />
+          <AnswerCard
+            status={answer.status}
+            text={answer.text}
+            confidence={answer.confidence}
+            citations={citations}
+          >
+            {answer.status === 'done' ? (
+              <EvidenceBlock citations={citations} onOpen={openScope} />
+            ) : null}
+          </AnswerCard>
         )}
       </div>
       <Composer streaming={streaming} suggestions={SUGGESTIONS} onAsk={ask} onStop={answer.stop} />

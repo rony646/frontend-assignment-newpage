@@ -15,6 +15,11 @@ import {
 const AWKWARD_CHUNK_SIZE = 7;
 const SERVER_ERROR_STATUS = 500;
 const encoder = new TextEncoder();
+const PORTFOLIO_SCOPE = { regionId: null, marketId: null, productId: null, period: '2026-05' };
+
+function requestFor(question: string) {
+  return { question, scope: PORTFOLIO_SCOPE };
+}
 
 function sse(payloads: string[]): string {
   return payloads.map((payload) => `data: ${payload}\n\n`).join('');
@@ -44,7 +49,9 @@ function stubFetch(response: Response) {
 
 async function read(question = 'question') {
   const actions: AnswerAction[] = [];
-  await readAnswerStream(question, new AbortController().signal, (action) => actions.push(action));
+  await readAnswerStream(requestFor(question), new AbortController().signal, (action) =>
+    actions.push(action),
+  );
   return [{ type: 'start' } satisfies AnswerAction, ...actions].reduce(
     answerReducer,
     initialAnswerState,
@@ -72,7 +79,7 @@ describe('readAnswerStream', () => {
       CHAT_ENDPOINT,
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ question: 'Why did Germany dip?' }),
+        body: JSON.stringify(requestFor('Why did Germany dip?')),
       }),
     );
   });
@@ -141,7 +148,7 @@ describe('readAnswerStream', () => {
     controller.abort();
     const onAction = vi.fn();
 
-    await readAnswerStream('question', controller.signal, onAction);
+    await readAnswerStream(requestFor('question'), controller.signal, onAction);
 
     expect(onAction).not.toHaveBeenCalled();
   });

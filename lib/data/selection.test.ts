@@ -6,8 +6,11 @@ import { parseUrlState, type UrlState } from '@/lib/url/url-state';
 import {
   activeFilters,
   breadcrumb,
+  chatScope,
   compareCandidates,
   marketsInRegion,
+  sameScope,
+  scopeLabel,
   scopeName,
 } from './selection';
 
@@ -74,5 +77,34 @@ describe('scopeName', () => {
   it('names the deepest drill level and the product', () => {
     expect(scopeName(stateFor('region=eu'), dataset)).toBe('Europe');
     expect(scopeName(stateFor('market=de&product=veltrix'), dataset)).toBe('Germany, Veltrix');
+  });
+});
+
+describe('chatScope', () => {
+  it('keeps only the place, product and period of the URL state', () => {
+    expect(chatScope(stateFor('market=de&product=veltrix&period=2026-03&view=executive'))).toEqual({
+      regionId: 'eu',
+      marketId: 'de',
+      productId: 'veltrix',
+      period: '2026-03',
+    });
+  });
+});
+
+describe('scopeLabel', () => {
+  it('names the place, product and period', () => {
+    expect(scopeLabel(chatScope(stateFor('market=de&period=2026-03')), dataset)).toBe(
+      'Germany · Mar 2026',
+    );
+    expect(scopeLabel(chatScope(stateFor('')), dataset)).toBe('Portfolio · May 2026');
+  });
+});
+
+describe('sameScope', () => {
+  it('ignores view and sort but not the period', () => {
+    const base = chatScope(stateFor('market=de'));
+    expect(sameScope(base, chatScope(stateFor('market=de&view=executive&sort=growth')))).toBe(true);
+    expect(sameScope(base, chatScope(stateFor('market=de&period=2026-03')))).toBe(false);
+    expect(sameScope(base, chatScope(stateFor('market=it')))).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 
-import { placeCitations, type CitationResult } from '@/lib/data/citations';
+import { placeCitations, type CitationResult, type CitationTarget } from '@/lib/data/citations';
 import type { AnswerStatus } from '@/lib/stream/answer-reducer';
 import type { AnswerKind, Confidence } from '@/lib/schemas/stream';
 
@@ -18,6 +18,7 @@ type AnswerCardProps = {
   errorMessage: string | null;
   onRetry: () => void;
   onEdit: () => void;
+  onOpenCitation: (target: CitationTarget) => void;
   children?: ReactNode;
 };
 
@@ -29,12 +30,18 @@ function countWords(text: string): number {
   return text.match(WORD_PATTERN)?.length ?? 0;
 }
 
-function CitedText({ text, citations }: { text: string; citations: CitationResult[] }) {
+type CitedTextProps = {
+  text: string;
+  citations: CitationResult[];
+  onOpen: (target: CitationTarget) => void;
+};
+
+function CitedText({ text, citations, onOpen }: CitedTextProps) {
   return placeCitations(text, citations).map((sentence, index) => (
     <Fragment key={index}>
       {sentence.text.trimEnd()}
       {sentence.citations.map((citation, citationIndex) => (
-        <CitationChip key={citationIndex} citation={citation} />
+        <CitationChip key={citationIndex} citation={citation} onOpen={onOpen} />
       ))}
       {sentence.text.slice(sentence.text.trimEnd().length)}
     </Fragment>
@@ -45,18 +52,19 @@ function AnswerText({
   text,
   citations,
   streaming,
-}: {
-  text: string;
-  citations: CitationResult[];
-  streaming: boolean;
-}) {
+  onOpen,
+}: CitedTextProps & { streaming: boolean }) {
   const trimmed = text.trimEnd();
   if (!trimmed && !streaming) {
     return null;
   }
   return (
     <p className="leading-relaxed whitespace-pre-wrap">
-      {citations.length > 0 ? <CitedText text={trimmed} citations={citations} /> : trimmed}
+      {citations.length > 0 ? (
+        <CitedText text={trimmed} citations={citations} onOpen={onOpen} />
+      ) : (
+        trimmed
+      )}
       {streaming ? <StreamingCaret /> : null}
     </p>
   );
@@ -71,6 +79,7 @@ export function AnswerCard({
   errorMessage,
   onRetry,
   onEdit,
+  onOpenCitation,
   children,
 }: AnswerCardProps) {
   const streaming = status === 'streaming';
@@ -90,7 +99,12 @@ export function AnswerCard({
       {finishedAs === 'abstain' ? (
         <AbstainNotice reason={text.trim()} onEdit={onEdit} />
       ) : (
-        <AnswerText text={text} citations={citations} streaming={streaming} />
+        <AnswerText
+          text={text}
+          citations={citations}
+          streaming={streaming}
+          onOpen={onOpenCitation}
+        />
       )}
       {streaming ? <StreamingIndicator wordCount={countWords(text)} /> : null}
       {status === 'stopped' ? (

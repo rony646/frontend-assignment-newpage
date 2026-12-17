@@ -1,3 +1,4 @@
+import type { ChatRequest } from '@/lib/schemas/chat';
 import { streamEventSchema, type StreamEvent } from '@/lib/schemas/stream';
 
 import type { AnswerAction } from './answer-reducer';
@@ -51,7 +52,7 @@ async function readEvents(body: ReadableStream<Uint8Array>, emit: Emit): Promise
 }
 
 export async function readAnswerStream(
-  question: string,
+  request: ChatRequest,
   signal: AbortSignal,
   onAction: Emit,
 ): Promise<void> {
@@ -63,7 +64,7 @@ export async function readAnswerStream(
     const response = await fetch(CHAT_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify(request),
       signal,
     });
     if (!response.ok || !response.body) {

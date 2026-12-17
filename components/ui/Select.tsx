@@ -14,9 +14,10 @@ type SelectProps = {
   value: string;
   options: readonly SelectOption[];
   onValueChange: (value: string) => void;
+  placeholder?: string;
 };
 
-export function Select({ label, value, options, onValueChange }: SelectProps) {
+export function Select({ label, value, options, onValueChange, placeholder }: SelectProps) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
@@ -28,7 +29,7 @@ export function Select({ label, value, options, onValueChange }: SelectProps) {
           id={id}
           className={`inline-flex items-center justify-between gap-2 rounded-control border border-line bg-card px-3 py-1.5 text-body text-ink ${FOCUS_RING}`}
         >
-          <RadixSelect.Value />
+          <RadixSelect.Value placeholder={placeholder} />
           <RadixSelect.Icon className="text-muted" aria-hidden>
             ▾
           </RadixSelect.Icon>

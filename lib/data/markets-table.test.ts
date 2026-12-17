@@ -34,7 +34,7 @@ describe('marketRows', () => {
     expect(germany).toMatchObject({
       revenue: GERMANY_REVENUE,
       target: GERMANY_TARGET,
-      status: 'off_track',
+      statusKpi: { forecastAttainmentPct: 92, growthPct: -9.7 },
     });
     expect(germany?.attainmentPct).toBeCloseTo(GERMANY_ATTAINMENT_PCT, PERCENT_PRECISION);
     expect(germany?.growthPct).toBeCloseTo(GERMANY_GROWTH_PCT, PERCENT_PRECISION);

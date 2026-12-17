@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PORTFOLIO } from '@/lib/data/aggregate';
 import { dataset } from '@/lib/data/dataset';
 import { marketRows } from '@/lib/data/markets-table';
+import { ThresholdsProvider } from '@/lib/thresholds/use-thresholds';
 import { UrlStateProvider } from '@/lib/url/use-url-state';
 import { navigation, setQuery } from '@/tests/support/navigation';
 
@@ -21,11 +22,13 @@ function renderTable(query: string) {
   const rows = marketRows(dataset, { ...PORTFOLIO, regionId: 'eu' }, dataset.meta.latestPeriod);
   render(
     <UrlStateProvider catalog={dataset}>
-      <MarketsTable
-        rows={rows}
-        currency={dataset.meta.currency}
-        statusPeriod={dataset.meta.latestPeriod}
-      />
+      <ThresholdsProvider>
+        <MarketsTable
+          rows={rows}
+          currency={dataset.meta.currency}
+          statusPeriod={dataset.meta.latestPeriod}
+        />
+      </ThresholdsProvider>
     </UrlStateProvider>,
   );
 }

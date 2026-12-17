@@ -4,6 +4,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { sortMarketRows, type MarketRow } from '@/lib/data/markets-table';
 import { formatCompactCurrency, formatPercent, formatSignedPercent } from '@/lib/format/number';
 import { formatPeriod } from '@/lib/format/period';
+import { useStatusOf } from '@/lib/thresholds/use-thresholds';
 import { useUrlState } from '@/lib/url/use-url-state';
 import type { SortDirection, SortKey } from '@/lib/url/url-state';
 
@@ -48,6 +49,7 @@ type MarketsTableProps = {
 
 export function MarketsTable({ rows, currency, statusPeriod }: MarketsTableProps) {
   const url = useUrlState();
+  const statusOf = useStatusOf();
   const sorted = sortMarketRows(rows, url.sortKey, url.sortDirection);
 
   return (
@@ -117,7 +119,7 @@ export function MarketsTable({ rows, currency, statusPeriod }: MarketsTableProps
                   {formatSignedPercent(row.growthPct)}
                 </td>
                 <td className="px-2 py-1.5 whitespace-nowrap">
-                  <StatusBadge status={row.status} />
+                  <StatusBadge status={statusOf(row.statusKpi)} />
                 </td>
               </tr>
             ))}

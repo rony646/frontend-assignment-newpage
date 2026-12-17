@@ -6,6 +6,7 @@ import { Breadcrumb } from '@/components/dashboard/Breadcrumb';
 import { TimeSeriesPanel } from '@/components/charts/time-series/TimeSeriesPanel';
 import { MarketsTable } from '@/components/dashboard/MarketsTable';
 import { SelectorBar } from '@/components/dashboard/SelectorBar';
+import { ThresholdForm } from '@/components/dashboard/ThresholdForm';
 import { dataset } from '@/lib/data/dataset';
 import { attainmentGrid } from '@/lib/data/heat-map';
 import { marketMapRows } from '@/lib/data/map';
@@ -69,6 +70,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               currency={meta.currency}
               statusPeriod={meta.latestPeriod}
             />
+            <ThresholdForm />
           </div>
         </main>
       </Suspense>

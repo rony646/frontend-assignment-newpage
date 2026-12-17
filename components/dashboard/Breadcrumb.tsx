@@ -11,13 +11,7 @@ export function Breadcrumb() {
   const url = useUrlState();
   const crumbs = breadcrumb(url, catalog);
 
-  const goTo = (crumb: Crumb) => {
-    if (crumb.level === 'portfolio') {
-      url.selectRegion(null);
-    } else if (crumb.level === 'region') {
-      url.selectRegion(crumb.id);
-    }
-  };
+  const goTo = (crumb: Crumb) => url.openScope(crumb.place);
 
   return (
     <nav aria-label="Drill level">

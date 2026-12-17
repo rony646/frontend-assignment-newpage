@@ -1,4 +1,5 @@
 import type { MonthlyDrop, TimeSeriesPoint } from '@/lib/data/time-series';
+import type { Anomaly } from '@/lib/schemas/dataset';
 import { formatCompactCurrency, formatSignedPercent } from '@/lib/format/number';
 import { formatPeriod } from '@/lib/format/period';
 
@@ -8,13 +9,22 @@ type TimeSeriesTableProps = {
   id: string;
   points: readonly TimeSeriesPoint[];
   drop: MonthlyDrop | null;
+  anomalies: readonly Anomaly[];
   currency: string;
   caption: string;
 };
 
 const CELL = 'px-2 py-1.5 text-right tabular-nums';
 
-export function TimeSeriesTable({ id, points, drop, currency, caption }: TimeSeriesTableProps) {
+export function TimeSeriesTable({
+  id,
+  points,
+  drop,
+  anomalies,
+  currency,
+  caption,
+}: TimeSeriesTableProps) {
+  const noteByPeriod = new Map(anomalies.map((anomaly) => [anomaly.period, anomaly.note]));
   const money = (value: number) => formatCompactCurrency(value, currency);
   return (
     <div id={id} className="max-h-72 overflow-y-auto">
@@ -43,6 +53,11 @@ export function TimeSeriesTable({ id, points, drop, currency, caption }: TimeSer
                 {drop?.period === point.period ? (
                   <span className="ml-2 text-caption text-off-track">
                     ▼ Largest drop {formatSignedPercent(drop.changePct)}
+                  </span>
+                ) : null}
+                {noteByPeriod.has(point.period) ? (
+                  <span className="ml-2 text-caption whitespace-normal text-off-track">
+                    ▼ {noteByPeriod.get(point.period)}
                   </span>
                 ) : null}
               </th>

@@ -18,6 +18,7 @@ vi.mock(
 afterEach(cleanup);
 
 const EUROPE: Scope = { ...PORTFOLIO, regionId: 'eu' };
+const SHARE_ORDER = ['Italy', 'France', 'Spain', 'United Kingdom', 'Germany'];
 
 function renderTable(query: string, scope = EUROPE) {
   setQuery(query);
@@ -50,6 +51,19 @@ describe('MarketsTable', () => {
   it('follows the sort held in the URL', () => {
     renderTable('sort=growth&dir=asc');
     expect(marketOrder()).toEqual(['Germany', 'Spain', 'Italy', 'United Kingdom', 'France']);
+  });
+
+  it('sorts by share from the URL, as it would after a reload', () => {
+    renderTable('sort=share&dir=desc');
+    expect(marketOrder()).toEqual(SHARE_ORDER);
+    const header = screen.getByRole('columnheader', { name: /Share/ });
+    expect(header.getAttribute('aria-sort')).toBe('descending');
+  });
+
+  it('writes the share sort to the URL, highest first', () => {
+    renderTable('');
+    fireEvent.click(screen.getByRole('button', { name: /Share/ }));
+    expect(navigation.replace).toHaveBeenCalledWith('/?sort=share', { scroll: false });
   });
 
   it('writes a picked column to the URL', () => {

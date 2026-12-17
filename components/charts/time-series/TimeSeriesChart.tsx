@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 
 import type { MonthlyDrop, TimeSeriesPoint } from '@/lib/data/time-series';
+import type { Anomaly } from '@/lib/schemas/dataset';
 import { formatCompactCurrency, formatSignedPercent } from '@/lib/format/number';
 import { formatMonth, formatPeriod } from '@/lib/format/period';
 import { CHART_COLORS, STATUS_TOKENS } from '@/lib/theme/tokens';
@@ -32,6 +33,7 @@ const SURFACE_FOCUS =
 type TimeSeriesChartProps = {
   points: readonly TimeSeriesPoint[];
   drop: MonthlyDrop | null;
+  anomalies: readonly Anomaly[];
   currency: string;
   labelledBy: string;
   describedBy: string;
@@ -52,10 +54,11 @@ function DropMarker({ cx = 0, cy = 0 }: MarkerProps) {
 
 type TooltipBodyProps = {
   point: TimeSeriesPoint | undefined;
+  anomaly: Anomaly | undefined;
   currency: string;
 };
 
-function TooltipBody({ point, currency }: TooltipBodyProps) {
+function TooltipBody({ point, anomaly, currency }: TooltipBodyProps) {
   if (!point) {
     return null;
   }
@@ -76,6 +79,11 @@ function TooltipBody({ point, currency }: TooltipBodyProps) {
           {money(point.gap)} ({formatSignedPercent(point.gapPct)})
         </dd>
       </dl>
+      {anomaly ? (
+        <p className="mt-1.5 max-w-56 text-off-track">
+          <span className="font-semibold capitalize">{anomaly.type}:</span> {anomaly.note}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -83,11 +91,13 @@ function TooltipBody({ point, currency }: TooltipBodyProps) {
 export function TimeSeriesChart({
   points,
   drop,
+  anomalies,
   currency,
   labelledBy,
   describedBy,
 }: TimeSeriesChartProps) {
   const pointByPeriod = new Map(points.map((point) => [point.period, point]));
+  const anomalyByPeriod = new Map(anomalies.map((anomaly) => [anomaly.period, anomaly]));
   const dropPoint = drop ? pointByPeriod.get(drop.period) : undefined;
   const tick = { fill: CHART_COLORS.faint, fontSize: TICK_FONT_SIZE };
 
@@ -120,7 +130,11 @@ export function TimeSeriesChart({
         <Tooltip
           cursor={{ stroke: CHART_COLORS.line }}
           content={({ label }) => (
-            <TooltipBody point={pointByPeriod.get(String(label))} currency={currency} />
+            <TooltipBody
+              point={pointByPeriod.get(String(label))}
+              anomaly={anomalyByPeriod.get(String(label))}
+              currency={currency}
+            />
           )}
         />
         {DRAW_ORDER.map((series) => (
@@ -151,6 +165,24 @@ export function TimeSeriesChart({
             }}
           />
         ) : null}
+        {anomalies.map((anomaly) => {
+          const point = pointByPeriod.get(anomaly.period);
+          return point ? (
+            <ReferenceDot
+              key={anomaly.period}
+              x={anomaly.period}
+              y={point.actual}
+              shape={DropMarker}
+              label={{
+                value: `${formatMonth(anomaly.period)} ${anomaly.type}`,
+                position: 'left',
+                offset: LABEL_OFFSET,
+                fill: DROP_COLOR,
+                fontSize: TICK_FONT_SIZE,
+              }}
+            />
+          ) : null;
+        })}
       </LineChart>
     </ResponsiveContainer>
   );

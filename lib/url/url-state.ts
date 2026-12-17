@@ -12,7 +12,7 @@ export const MAP_KPIS = [
   'forecastAttainmentPct',
 ] as const satisfies readonly (keyof Kpis)[];
 
-export const SORT_KEYS = ['market', 'revenue', 'target', 'attainment', 'growth'] as const;
+export const SORT_KEYS = ['market', 'revenue', 'target', 'attainment', 'growth', 'share'] as const;
 export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
 export const COMPARISONS = ['prior-year', 'prior-month'] as const;
 

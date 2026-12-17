@@ -40,4 +40,17 @@ describe('Breadcrumb', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Portfolio' }));
     expect(navigation.push).toHaveBeenCalledWith('/', { scroll: false });
   });
+
+  it('shows the product as the current level', () => {
+    renderCrumbs('market=de&product=veltrix');
+    expect(screen.getByText('Veltrix').getAttribute('aria-current')).toBe('page');
+  });
+
+  it('goes back up from the product to the market', () => {
+    renderCrumbs('market=de&product=veltrix&period=2026-03');
+    fireEvent.click(screen.getByRole('button', { name: 'Germany' }));
+    expect(navigation.push).toHaveBeenCalledWith('/?market=de&period=2026-03', {
+      scroll: false,
+    });
+  });
 });

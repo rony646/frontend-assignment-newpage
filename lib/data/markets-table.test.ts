@@ -44,6 +44,14 @@ describe('marketRows', () => {
 describe('sortMarketRows', () => {
   const rows = marketRows(dataset, europe, LATEST);
 
+  it('sorts by share, highest first', () => {
+    expect(ids(sortMarketRows(rows, 'share', 'desc'))).toEqual(['it', 'fr', 'es', 'gb', 'de']);
+  });
+
+  it('sorts by share, lowest first', () => {
+    expect(ids(sortMarketRows(rows, 'share', 'asc'))).toEqual(['de', 'gb', 'es', 'fr', 'it']);
+  });
+
   it('sorts by growth, lowest first', () => {
     expect(ids(sortMarketRows(rows, 'growth', 'asc'))).toEqual(['de', 'es', 'it', 'gb', 'fr']);
   });

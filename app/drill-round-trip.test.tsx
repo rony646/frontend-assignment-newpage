@@ -72,3 +72,24 @@ test('drills from the portfolio into a market and back up, keeping the period', 
   expect(currentLevel()).toBe('Portfolio');
   expect(within(marketsTable()).getByRole('rowheader', { name: 'Japan' })).toBeDefined();
 });
+
+test('drills from a market into a product and back up to the market', async () => {
+  const { rerender } = render(await page('market=de&period=2026-03'));
+  expect(currentLevel()).toBe('Germany');
+
+  rerender(await page('market=de&product=veltrix&period=2026-03'));
+  expect(
+    within(drillLevel())
+      .getAllByRole('listitem')
+      .map((item) => item.textContent),
+  ).toEqual(['Portfolio', '/Europe', '/Germany', '/Veltrix']);
+  expect(currentLevel()).toBe('Veltrix');
+  expect(screen.getByRole('region', { name: 'Germany, Veltrix over time' })).toBeDefined();
+
+  fireEvent.click(within(drillLevel()).getByRole('button', { name: 'Germany' }));
+  const market = lastPushedQuery();
+  expect(market).toBe('market=de&period=2026-03');
+  rerender(await page(market));
+  expect(currentLevel()).toBe('Germany');
+  expect(screen.getByRole('region', { name: 'Germany over time' })).toBeDefined();
+});

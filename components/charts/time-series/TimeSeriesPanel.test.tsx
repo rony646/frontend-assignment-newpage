@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { PORTFOLIO } from '@/lib/data/aggregate';
 import { dataset } from '@/lib/data/dataset';
-import { largestDrop, timeSeriesPoints } from '@/lib/data/time-series';
+import { largestDrop, marketAnomalies, timeSeriesPoints } from '@/lib/data/time-series';
 
 import { TimeSeriesPanel } from './TimeSeriesPanel';
 
@@ -19,17 +19,25 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
-function renderGermany() {
-  const points = timeSeriesPoints(dataset, { ...PORTFOLIO, marketId: 'de' });
+const GERMANY = { ...PORTFOLIO, marketId: 'de' };
+const DIP_NOTE = 'Revenue fell 27% versus the prior month.';
+
+function renderPanel(anomalies: ReturnType<typeof marketAnomalies>) {
+  const points = timeSeriesPoints(dataset, GERMANY);
   render(
     <TimeSeriesPanel
       scopeName="Germany"
       points={points}
-      drop={largestDrop(points)}
+      drop={anomalies.length > 0 ? null : largestDrop(points)}
+      anomalies={anomalies}
       currency={dataset.meta.currency}
     />,
   );
   return points;
+}
+
+function renderGermany() {
+  return renderPanel([]);
 }
 
 describe('TimeSeriesPanel', () => {
@@ -50,5 +58,19 @@ describe('TimeSeriesPanel', () => {
     expect(rows).toHaveLength(points.length);
     const dipRow = rows.find((row) => within(row).queryByText(/Largest drop/));
     expect(within(dipRow ?? table).getByRole('rowheader').textContent).toContain('Mar 2026');
+  });
+
+  it('describes the recorded anomaly instead of the computed drop', () => {
+    renderPanel(marketAnomalies(dataset, GERMANY));
+    expect(screen.getByText(new RegExp(`Recorded dip in Mar 2026: ${DIP_NOTE}`))).toBeDefined();
+    expect(screen.queryByText(/Largest drop/)).toBeNull();
+  });
+
+  it('flags the anomaly month with its note in the table', () => {
+    renderPanel(marketAnomalies(dataset, GERMANY));
+    fireEvent.click(screen.getByRole('button', { name: 'View as table' }));
+    const table = screen.getByRole('table', { name: /Monthly revenue, forecast and prior year/ });
+    const noteRow = within(table).getByText(new RegExp(DIP_NOTE)).closest('tr');
+    expect(within(noteRow ?? table).getByRole('rowheader').textContent).toContain('Mar 2026');
   });
 });

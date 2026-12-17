@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import type { MonthlyDrop, TimeSeriesPoint } from '@/lib/data/time-series';
+import type { Anomaly } from '@/lib/schemas/dataset';
 import { formatCompactCurrency, formatSignedPercent } from '@/lib/format/number';
 import { formatPeriod } from '@/lib/format/period';
 
@@ -15,6 +16,7 @@ type TimeSeriesPanelProps = {
   scopeName: string;
   points: readonly TimeSeriesPoint[];
   drop: MonthlyDrop | null;
+  anomalies: readonly Anomaly[];
   currency: string;
 };
 
@@ -25,10 +27,23 @@ function dropSentence(drop: MonthlyDrop | null): string {
   return `Largest drop: ${formatPeriod(drop.period)}, ${formatSignedPercent(drop.changePct)} from ${formatPeriod(drop.previousPeriod)}.`;
 }
 
+function anomalySentence(anomalies: readonly Anomaly[]): string {
+  return anomalies
+    .map(
+      (anomaly) => `Recorded ${anomaly.type} in ${formatPeriod(anomaly.period)}: ${anomaly.note}`,
+    )
+    .join(' ');
+}
+
+function annotationSentence(drop: MonthlyDrop | null, anomalies: readonly Anomaly[]): string {
+  return anomalies.length > 0 ? anomalySentence(anomalies) : dropSentence(drop);
+}
+
 function chartSummary(
   scopeName: string,
   points: readonly TimeSeriesPoint[],
   drop: MonthlyDrop | null,
+  anomalies: readonly Anomaly[],
   currency: string,
 ): string {
   const first = points.at(0);
@@ -37,10 +52,16 @@ function chartSummary(
     return `No revenue to show for ${scopeName}.`;
   }
   const money = (value: number) => formatCompactCurrency(value, currency);
-  return `Monthly revenue for ${scopeName}, ${formatPeriod(first.period)} to ${formatPeriod(last.period)}, with forecast and prior year. ${formatPeriod(last.period)}: actual ${money(last.actual)} against forecast ${money(last.forecast)}. ${dropSentence(drop)}`;
+  return `Monthly revenue for ${scopeName}, ${formatPeriod(first.period)} to ${formatPeriod(last.period)}, with forecast and prior year. ${formatPeriod(last.period)}: actual ${money(last.actual)} against forecast ${money(last.forecast)}. ${annotationSentence(drop, anomalies)}`;
 }
 
-export function TimeSeriesPanel({ scopeName, points, drop, currency }: TimeSeriesPanelProps) {
+export function TimeSeriesPanel({
+  scopeName,
+  points,
+  drop,
+  anomalies,
+  currency,
+}: TimeSeriesPanelProps) {
   const headingId = useId();
   const summaryId = useId();
   const tableId = useId();
@@ -66,11 +87,12 @@ export function TimeSeriesPanel({ scopeName, points, drop, currency }: TimeSerie
         </Button>
       </header>
       <p id={summaryId} className="sr-only">
-        {chartSummary(scopeName, points, drop, currency)}
+        {chartSummary(scopeName, points, drop, anomalies, currency)}
       </p>
       <TimeSeriesChart
         points={points}
         drop={drop}
+        anomalies={anomalies}
         currency={currency}
         labelledBy={headingId}
         describedBy={summaryId}
@@ -81,6 +103,7 @@ export function TimeSeriesPanel({ scopeName, points, drop, currency }: TimeSerie
           id={tableId}
           points={points}
           drop={drop}
+          anomalies={anomalies}
           currency={currency}
           caption={`Monthly revenue, forecast and prior year, ${scopeName}`}
         />

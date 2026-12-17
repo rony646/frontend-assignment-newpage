@@ -2,6 +2,7 @@ import { FOCUS_RING } from '@/components/ui/focus';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import type { MarketMapRow } from '@/lib/data/map';
 import { formatCompactCurrency, formatPercent, formatSignedPercent } from '@/lib/format/number';
+import { useStatusOf } from '@/lib/thresholds/use-thresholds';
 
 type MarketAttainmentTableProps = {
   rows: readonly MarketMapRow[];
@@ -23,6 +24,7 @@ export function MarketAttainmentTable({
   selectedMarketId,
   onSelect,
 }: MarketAttainmentTableProps) {
+  const statusOf = useStatusOf();
   return (
     <table className="w-full border-collapse text-body">
       <caption className="pb-2 text-left text-label text-muted">{caption}</caption>
@@ -70,7 +72,7 @@ export function MarketAttainmentTable({
               </td>
               <td className={NUMBER_CELL}>{formatPercent(row.attainmentPct)}</td>
               <td className={CELL}>
-                <StatusBadge status={row.status} />
+                <StatusBadge status={statusOf(row.statusKpi)} />
               </td>
             </tr>
           );

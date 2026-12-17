@@ -4,13 +4,17 @@ import { ChoroplethPanel } from '@/components/charts/choropleth/ChoroplethPanel'
 import { HeatMap } from '@/components/charts/heat-map/HeatMap';
 import { RadarPanel } from '@/components/charts/radar/RadarPanel';
 import { Breadcrumb } from '@/components/dashboard/Breadcrumb';
+import { TimeSeriesPanel } from '@/components/charts/time-series/TimeSeriesPanel';
 import { MarketsTable } from '@/components/dashboard/MarketsTable';
 import { SelectorBar } from '@/components/dashboard/SelectorBar';
+import { ThresholdForm } from '@/components/dashboard/ThresholdForm';
 import { dataset } from '@/lib/data/dataset';
 import { attainmentGrid } from '@/lib/data/heat-map';
 import { marketMapRows } from '@/lib/data/map';
 import { marketRows } from '@/lib/data/markets-table';
 import { radarComparison } from '@/lib/data/radar';
+import { scopeName } from '@/lib/data/selection';
+import { largestDrop, timeSeriesPoints } from '@/lib/data/time-series';
 import { formatPeriod } from '@/lib/format/period';
 import { UrlStateProvider } from '@/lib/url/use-url-state';
 import {
@@ -35,6 +39,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const catalog = { meta, regions, markets, products };
   const url = parseUrlState(toSearchParams(await searchParams), catalog);
   const scope = { regionId: url.regionId, marketId: url.marketId, productId: url.productId };
+  const points = timeSeriesPoints(dataset, scope);
 
   return (
     <UrlStateProvider catalog={catalog}>
@@ -56,6 +61,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 comparison={radarComparison(dataset, url, url.period)}
                 periodLabel={formatPeriod(url.period)}
               />
+              <TimeSeriesPanel
+                scopeName={scopeName(url, catalog)}
+                points={points}
+                drop={largestDrop(points)}
+                currency={meta.currency}
+              />
             </div>
           </div>
           <div className="grid gap-3.5 lg:grid-cols-2">
@@ -65,6 +76,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               currency={meta.currency}
               statusPeriod={meta.latestPeriod}
             />
+            <ThresholdForm />
           </div>
         </main>
       </Suspense>

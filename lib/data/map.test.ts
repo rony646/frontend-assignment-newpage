@@ -19,7 +19,7 @@ describe('marketMapRows', () => {
     const germany = marketMapRows(dataset, LATEST, null).find((row) => row.id === 'de');
     expect(germany?.attainmentPct).toBeCloseTo(GERMANY_SERIES_ATTAINMENT_PCT, PERCENT_PRECISION);
     expect(germany?.regionName).toBe('Europe');
-    expect(germany?.status).toBe('off_track');
+    expect(germany?.statusKpi).toEqual({ forecastAttainmentPct: 92, growthPct: -9.7 });
   });
 
   test('narrows the figures to one product', () => {
@@ -37,7 +37,7 @@ describe('summarizeAttainment', () => {
     revenue: 1,
     growthPct: 0,
     attainmentPct,
-    status: 'on_track',
+    statusKpi: { forecastAttainmentPct: attainmentPct, growthPct: 0 },
   });
 
   test('finds the extremes and counts markets below target', () => {

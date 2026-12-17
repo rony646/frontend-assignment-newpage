@@ -87,3 +87,8 @@ export function breadcrumb(state: UrlState, catalog: UrlCatalog): Crumb[] {
   }
   return crumbs;
 }
+
+export function scopeName(state: UrlState, catalog: UrlCatalog): string {
+  const place = breadcrumb(state, catalog).at(-1)?.label ?? PORTFOLIO_LABEL;
+  return state.productId ? `${place}, ${nameOf(catalog.products, state.productId)}` : place;
+}

@@ -1,7 +1,8 @@
-import type { Dataset, Period, Status } from '@/lib/schemas/dataset';
+import type { Dataset, Period } from '@/lib/schemas/dataset';
 import type { SortDirection, SortKey } from '@/lib/url/url-state';
 
 import { attainmentPct, growthPct, sumSeries, type Scope } from './aggregate';
+import { statusKpi, type StatusKpi } from './status';
 
 export type MarketRow = {
   marketId: string;
@@ -10,7 +11,7 @@ export type MarketRow = {
   target: number;
   attainmentPct: number;
   growthPct: number;
-  status: Status;
+  statusKpi: StatusKpi;
 };
 
 type NumericSortKey = Exclude<SortKey, 'market'>;
@@ -40,7 +41,7 @@ export function marketRows(dataset: Dataset, scope: Scope, period: Period): Mark
       target: totals.forecast,
       attainmentPct: attainmentPct(totals),
       growthPct: growthPct(totals),
-      status: market.kpis.status,
+      statusKpi: statusKpi(market),
     };
   });
 }

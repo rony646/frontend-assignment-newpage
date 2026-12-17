@@ -11,7 +11,11 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -19,13 +23,22 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@eslint/js": "9.39.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "22.20.8",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "eslint-config-prettier": "10.2.0",
+    "husky": "9.1.7",
     "jsdom": "29.1.1",
+    "prettier": "3.10.3",
     "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
     "vitest": "5.1.2"
   }
 }

@@ -7,6 +7,8 @@ import {
   parseUrlState,
   serializeUrlState,
   type MapKpi,
+  type SortDirection,
+  type SortKey,
   type UrlCatalog,
   type UrlState,
   type View,
@@ -52,6 +54,7 @@ export function useUrlState() {
     ...state,
     selectRegion: (regionId: string | null) => navigate({ regionId, marketId: null }, 'push'),
     selectMarket: (marketId: string | null) => navigate({ marketId }, 'push'),
+    selectCell: (marketId: string, period: string) => navigate({ marketId, period }, 'push'),
     selectProduct: (productId: string | null) => navigate({ productId }, 'push'),
     setCompare: (compare: string[]) => navigate({ compare }, 'push'),
     clearScope: () =>
@@ -68,5 +71,7 @@ export function useUrlState() {
     setPeriod: (period: string) => navigate({ period }, 'replace'),
     setView: (view: View) => navigate({ view }, 'replace'),
     setMapKpi: (mapKpi: MapKpi) => navigate({ mapKpi }, 'replace'),
+    setSort: (sortKey: SortKey, sortDirection: SortDirection) =>
+      navigate({ sortKey, sortDirection }, 'replace'),
   };
 }

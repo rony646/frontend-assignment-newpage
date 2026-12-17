@@ -7,11 +7,21 @@ const periodFormat = new Intl.DateTimeFormat(LOCALE, {
   timeZone: 'UTC',
 });
 
-export function formatPeriod(period: string): string {
+const monthFormat = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' });
+
+function periodDate(period: string): Date {
   const match = PERIOD_PATTERN.exec(period);
   if (!match) {
     throw new RangeError(`Invalid period: ${period}`);
   }
   const [, year, month] = match;
-  return periodFormat.format(new Date(Date.UTC(Number(year), Number(month) - 1)));
+  return new Date(Date.UTC(Number(year), Number(month) - 1));
+}
+
+export function formatPeriod(period: string): string {
+  return periodFormat.format(periodDate(period));
+}
+
+export function formatMonth(period: string): string {
+  return monthFormat.format(periodDate(period));
 }

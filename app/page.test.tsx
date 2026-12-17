@@ -1,18 +1,18 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { setQuery } from '@/tests/support/navigation';
 
 import HomePage from './page';
 
+afterEach(cleanup);
+
 vi.mock(
   'next/navigation',
   async () => (await import('@/tests/support/navigation')).navigationModule,
 );
 
-afterEach(cleanup);
-
-test('renders the console heading with the selection controls and the map', async () => {
+test('renders the console heading with the selection controls', async () => {
   setQuery('');
   render(await HomePage({ searchParams: Promise.resolve({}) }));
   expect(screen.getByRole('heading', { name: 'Market Operations' })).toBeDefined();
@@ -26,5 +26,15 @@ test('scopes the map figures to the product and period in the URL', async () => 
   render(
     await HomePage({ searchParams: Promise.resolve({ product: 'veltrix', period: '2026-03' }) }),
   );
-  expect(screen.getByRole('table', { name: /Veltrix, Mar 2026/ })).toBeDefined();
+  expect(
+    screen.getByRole('table', { name: /forecast attainment by market, Veltrix, Mar 2026/ }),
+  ).toBeDefined();
+});
+
+test('renders the heat map and the markets table for the region in the URL', async () => {
+  setQuery('region=eu');
+  render(await HomePage({ searchParams: Promise.resolve({ region: 'eu' }) }));
+  expect(screen.getByRole('region', { name: 'Attainment by market and month' })).toBeDefined();
+  const marketsTable = screen.getByRole('region', { name: 'All markets' });
+  expect(within(marketsTable).queryByRole('rowheader', { name: 'Japan' })).toBeNull();
 });

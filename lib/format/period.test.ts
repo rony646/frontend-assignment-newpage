@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatPeriod } from './period';
+import { formatMonth, formatPeriod } from './period';
 
 describe('formatPeriod', () => {
   test('turns a YYYY-MM period into a short month label', () => {
@@ -12,5 +12,11 @@ describe('formatPeriod', () => {
 
   test('rejects a malformed period', () => {
     expect(() => formatPeriod('2026-13')).toThrow(RangeError);
+  });
+});
+
+describe('formatMonth', () => {
+  test('keeps only the short month name', () => {
+    expect(formatMonth('2026-03')).toBe('Mar');
   });
 });

@@ -1,10 +1,14 @@
 import { Suspense } from 'react';
 
 import { ChoroplethPanel } from '@/components/charts/choropleth/ChoroplethPanel';
+import { HeatMap } from '@/components/charts/heat-map/HeatMap';
 import { Breadcrumb } from '@/components/dashboard/Breadcrumb';
+import { MarketsTable } from '@/components/dashboard/MarketsTable';
 import { SelectorBar } from '@/components/dashboard/SelectorBar';
 import { dataset } from '@/lib/data/dataset';
+import { attainmentGrid } from '@/lib/data/heat-map';
 import { marketMapRows } from '@/lib/data/map';
+import { marketRows } from '@/lib/data/markets-table';
 import { formatPeriod } from '@/lib/format/period';
 import { UrlStateProvider } from '@/lib/url/use-url-state';
 import {
@@ -28,6 +32,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const { meta, regions, markets, products } = dataset;
   const catalog = { meta, regions, markets, products };
   const url = parseUrlState(toSearchParams(await searchParams), catalog);
+  const scope = { regionId: url.regionId, marketId: url.marketId, productId: url.productId };
 
   return (
     <UrlStateProvider catalog={catalog}>
@@ -43,6 +48,14 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             currency={meta.currency}
             scopeLabel={scopeLabel(catalog, url.period, url.productId)}
           />
+          <div className="grid gap-3.5 lg:grid-cols-2">
+            <HeatMap grid={attainmentGrid(dataset, scope, url.period)} />
+            <MarketsTable
+              rows={marketRows(dataset, scope, url.period)}
+              currency={meta.currency}
+              statusPeriod={meta.latestPeriod}
+            />
+          </div>
         </main>
       </Suspense>
     </UrlStateProvider>

@@ -1,4 +1,5 @@
 import { pickFixture, toStreamEvents } from '@/lib/data/fixtures';
+import { logServerError } from '@/lib/observability/server-error';
 import { chatRequestSchema, type ChatRequest } from '@/lib/schemas/chat';
 import type { StreamEvent } from '@/lib/schemas/stream';
 
@@ -6,6 +7,9 @@ export const runtime = 'nodejs';
 
 const TOKEN_DELAY_MS = 35;
 const BAD_REQUEST_STATUS = 400;
+const CHAT_ROUTE = '/api/chat';
+
+const STREAM_FAILED_MESSAGE = 'The answer stream failed on the server.';
 
 const SSE_HEADERS = {
   'Content-Type': 'text/event-stream',
@@ -34,10 +38,16 @@ function streamEvents(events: StreamEvent[]): ReadableStream<Uint8Array> {
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
-      for (const event of events) {
+      try {
+        for (const event of events) {
+          if (cancelled) return;
+          controller.enqueue(encodeEvent(event));
+          if (event.type === 'token') await wait(TOKEN_DELAY_MS);
+        }
+      } catch (error) {
+        logServerError(error, { path: CHAT_ROUTE, source: 'stream' });
         if (cancelled) return;
-        controller.enqueue(encodeEvent(event));
-        if (event.type === 'token') await wait(TOKEN_DELAY_MS);
+        controller.enqueue(encodeEvent({ type: 'error', message: STREAM_FAILED_MESSAGE }));
       }
       if (!cancelled) controller.close();
     },

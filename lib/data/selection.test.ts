@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { dataset } from '@/lib/data/dataset';
 import { parseUrlState, type UrlState } from '@/lib/url/url-state';
 
-import { activeFilters, breadcrumb, compareCandidates, marketsInRegion } from './selection';
+import {
+  activeFilters,
+  breadcrumb,
+  compareCandidates,
+  marketsInRegion,
+  scopeName,
+} from './selection';
 
 function stateFor(query: string): UrlState {
   return parseUrlState(new URLSearchParams(query), dataset);
@@ -57,5 +63,16 @@ describe('breadcrumb', () => {
       'Europe',
       'Germany',
     ]);
+  });
+});
+
+describe('scopeName', () => {
+  it('names the portfolio when nothing is selected', () => {
+    expect(scopeName(stateFor(''), dataset)).toBe('Portfolio');
+  });
+
+  it('names the deepest drill level and the product', () => {
+    expect(scopeName(stateFor('region=eu'), dataset)).toBe('Europe');
+    expect(scopeName(stateFor('market=de&product=veltrix'), dataset)).toBe('Germany, Veltrix');
   });
 });

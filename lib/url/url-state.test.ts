@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseUrlState, serializeUrlState, type UrlCatalog, type UrlState } from './url-state';
+import {
+  parseUrlState,
+  toSearchParams,
+  serializeUrlState,
+  type UrlCatalog,
+  type UrlState,
+} from './url-state';
 
 const LATEST_PERIOD = '2026-05';
 const EARLIER_PERIOD = '2026-03';
@@ -95,5 +101,16 @@ describe('serializeUrlState', () => {
     const state = parse('market=jp&period=2026-04&compare=de&view=executive&kpi=sharePct');
     const query = serializeUrlState(state, catalog).toString();
     expect(parse(query)).toEqual(state);
+  });
+});
+
+describe('toSearchParams', () => {
+  it('keeps the first value of a repeated key and skips missing ones', () => {
+    const params = toSearchParams({
+      market: ['de', 'jp'],
+      period: '2026-04',
+      view: undefined,
+    });
+    expect(params.toString()).toBe('market=de&period=2026-04');
   });
 });

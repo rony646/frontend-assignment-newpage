@@ -68,6 +68,19 @@ function parseCompare(value: string | null, catalog: UrlCatalog): string[] {
   return catalog.markets.map((market) => market.id).filter((id) => requested.has(id));
 }
 
+export type SearchParamsRecord = Record<string, string | string[] | undefined>;
+
+export function toSearchParams(record: SearchParamsRecord): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(record)) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first !== undefined) {
+      params.set(key, first);
+    }
+  }
+  return params;
+}
+
 export function parseUrlState(params: ReadableParams, catalog: UrlCatalog): UrlState {
   return {
     ...parseDrill(params, catalog),

@@ -3,12 +3,15 @@ import { Suspense } from 'react';
 import { ChoroplethPanel } from '@/components/charts/choropleth/ChoroplethPanel';
 import { HeatMap } from '@/components/charts/heat-map/HeatMap';
 import { Breadcrumb } from '@/components/dashboard/Breadcrumb';
+import { TimeSeriesPanel } from '@/components/charts/time-series/TimeSeriesPanel';
 import { MarketsTable } from '@/components/dashboard/MarketsTable';
 import { SelectorBar } from '@/components/dashboard/SelectorBar';
 import { dataset } from '@/lib/data/dataset';
 import { attainmentGrid } from '@/lib/data/heat-map';
 import { marketMapRows } from '@/lib/data/map';
 import { marketRows } from '@/lib/data/markets-table';
+import { scopeName } from '@/lib/data/selection';
+import { largestDrop, timeSeriesPoints } from '@/lib/data/time-series';
 import { formatPeriod } from '@/lib/format/period';
 import { UrlStateProvider } from '@/lib/url/use-url-state';
 import {
@@ -33,6 +36,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const catalog = { meta, regions, markets, products };
   const url = parseUrlState(toSearchParams(await searchParams), catalog);
   const scope = { regionId: url.regionId, marketId: url.marketId, productId: url.productId };
+  const points = timeSeriesPoints(dataset, scope);
 
   return (
     <UrlStateProvider catalog={catalog}>
@@ -43,11 +47,21 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             <Breadcrumb />
           </header>
           <SelectorBar />
-          <ChoroplethPanel
-            rows={marketMapRows(dataset, url.period, url.productId)}
-            currency={meta.currency}
-            scopeLabel={scopeLabel(catalog, url.period, url.productId)}
-          />
+          <div className="grid gap-3.5 lg:grid-cols-[1.5fr_1fr]">
+            <ChoroplethPanel
+              rows={marketMapRows(dataset, url.period, url.productId)}
+              currency={meta.currency}
+              scopeLabel={scopeLabel(catalog, url.period, url.productId)}
+            />
+            <div className="flex flex-col gap-3.5">
+              <TimeSeriesPanel
+                scopeName={scopeName(url, catalog)}
+                points={points}
+                drop={largestDrop(points)}
+                currency={meta.currency}
+              />
+            </div>
+          </div>
           <div className="grid gap-3.5 lg:grid-cols-2">
             <HeatMap grid={attainmentGrid(dataset, scope, url.period)} />
             <MarketsTable

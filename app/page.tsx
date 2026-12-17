@@ -7,6 +7,7 @@ import { Breadcrumb } from '@/components/dashboard/Breadcrumb';
 import { ConsoleLayout } from '@/components/dashboard/ConsoleLayout';
 import { KpiTiles } from '@/components/dashboard/KpiTiles';
 import { TimeSeriesPanel } from '@/components/charts/time-series/TimeSeriesPanel';
+import { PanelBoundary } from '@/components/observability/PanelBoundary';
 import { MarketsTable } from '@/components/dashboard/MarketsTable';
 import { TopMovers } from '@/components/dashboard/TopMovers';
 import { SelectorBar } from '@/components/dashboard/SelectorBar';
@@ -60,43 +61,59 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             <ViewToggle />
           </header>
           <SelectorBar />
-          <KpiTiles
-            tiles={kpiTiles(dataset, scope, url.period, url.comparison)}
-            currency={meta.currency}
-          />
-          <TopMovers movers={topMovers(rows)} period={url.period} />
-          <div className="grid gap-3.5 lg:grid-cols-[1.5fr_1fr]">
-            <ChoroplethPanel
-              rows={marketMapRows(dataset, url.period, url.productId)}
+          <PanelBoundary name="KPI tiles">
+            <KpiTiles
+              tiles={kpiTiles(dataset, scope, url.period, url.comparison)}
               currency={meta.currency}
-              scopeLabel={scopeLabel(catalog, url.period, url.productId)}
             />
+          </PanelBoundary>
+          <PanelBoundary name="Top movers">
+            <TopMovers movers={topMovers(rows)} period={url.period} />
+          </PanelBoundary>
+          <div className="grid gap-3.5 lg:grid-cols-[1.5fr_1fr]">
+            <PanelBoundary name="Map">
+              <ChoroplethPanel
+                rows={marketMapRows(dataset, url.period, url.productId)}
+                currency={meta.currency}
+                scopeLabel={scopeLabel(catalog, url.period, url.productId)}
+              />
+            </PanelBoundary>
             <div className="flex flex-col gap-3.5">
               {analyst && (
-                <RadarPanel
-                  comparison={radarComparison(dataset, url, url.period)}
-                  periodLabel={formatPeriod(url.period)}
-                />
+                <PanelBoundary name="Radar">
+                  <RadarPanel
+                    comparison={radarComparison(dataset, url, url.period)}
+                    periodLabel={formatPeriod(url.period)}
+                  />
+                </PanelBoundary>
               )}
-              <TimeSeriesPanel
-                scopeName={scopeName(url, catalog)}
-                points={points}
-                drop={anomalies.length > 0 ? null : largestDrop(points)}
-                anomalies={anomalies}
-                currency={meta.currency}
-              />
+              <PanelBoundary name="Time series">
+                <TimeSeriesPanel
+                  scopeName={scopeName(url, catalog)}
+                  points={points}
+                  drop={anomalies.length > 0 ? null : largestDrop(points)}
+                  anomalies={anomalies}
+                  currency={meta.currency}
+                />
+              </PanelBoundary>
             </div>
           </div>
           {analyst && (
             <div className="grid gap-3.5 lg:grid-cols-2">
-              <LazyHeatMap grid={attainmentGrid(dataset, scope, url.period)} />
-              <ThresholdForm />
+              <PanelBoundary name="Heat map">
+                <LazyHeatMap grid={attainmentGrid(dataset, scope, url.period)} />
+              </PanelBoundary>
+              <PanelBoundary name="Thresholds">
+                <ThresholdForm />
+              </PanelBoundary>
               <div className="lg:col-span-2">
-                <MarketsTable
-                  rows={rows}
-                  currency={meta.currency}
-                  statusPeriod={meta.latestPeriod}
-                />
+                <PanelBoundary name="Markets table">
+                  <MarketsTable
+                    rows={rows}
+                    currency={meta.currency}
+                    statusPeriod={meta.latestPeriod}
+                  />
+                </PanelBoundary>
               </div>
             </div>
           )}

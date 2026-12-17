@@ -93,6 +93,17 @@ Countries, cells and citations are real buttons, so the keyboard reaches everyth
 
 What I would add: contrast measured with a tool instead of judged by eye, a test with a real screen reader, a skip link, and axe in CI.
 
+## Observability
+
+No SDK, no account and no key. Everything goes to two route handlers that check the payload with Zod and write one JSON line to the server log, so on Vercel it shows up in the deploy's runtime logs.
+
+- **Web vitals.** `useReportWebVitals` sends LCP, INP, CLS and TTFB with `sendBeacon` to `/api/vitals`.
+- **Stream metrics.** Each answer reports time to first token, total duration, token count and how it ended (done with its kind, stopped by the user, or error) to the same endpoint. The timing lives in a ref beside the reducer, not in its state, so the reducer tests stay deterministic.
+- **Error boundaries.** Every dashboard panel and the assistant has its own boundary. One broken chart shows "Radar could not be shown" with a Retry button, and the rest of the page keeps working. `app/error.tsx` and `app/global-error.tsx` cover the page and the root layout. Each one posts the component name and the message to `/api/errors`. No stack trace on screen.
+- **Server errors.** `instrumentation.ts` uses `onRequestError` to log failures in route handlers and rendering. A failure inside the chat stream happens after the response has started, which `onRequestError` never sees, so the chat route logs it itself and sends an `error` event. The user gets the error card instead of a stream that just stops.
+
+To send this to a real collector, replace the `console.info` line in `lib/observability/log-event.ts`. It is a one-line change. `@vercel/speed-insights` would be a reasonable extra on top, not a replacement.
+
 ## Testing
 
 300 unit tests and one end-to-end run.
@@ -113,9 +124,7 @@ For the code I used Claude Code with several cloud workstreams running at once, 
 
 ## With more time
 
-1. An error boundary per panel. A render error in one chart takes the page down today.
-2. `web-vitals` and error tracking wired up. Neither is in here.
-3. A lighter chart library. Every chart and the map atlas now load after the page, which took the home page's first load from 413 KB to 226 KB of compressed JavaScript on the Vercel deploy (10 chunks instead of 8, summed from the chunk requests in Chrome). Recharts is still the largest deferred chunk at 100 KB.
-4. Contrast measured properly and axe in CI.
-5. Narrow screens. The layout is built for 1440 and the rail collapses, but I did not design the phone case and would rather say that than ship a guess.
-6. Make the assistant answer from the scope on screen instead of matching a keyword, still from fixtures with no model.
+1. A lighter chart library. Every chart and the map atlas now load after the page, which took the home page's first load from 413 KB to 226 KB of compressed JavaScript on the Vercel deploy (10 chunks instead of 8, summed from the chunk requests in Chrome). Recharts is still the largest deferred chunk at 100 KB.
+2. Contrast measured properly and axe in CI.
+3. Narrow screens. The layout is built for 1440 and the rail collapses, but I did not design the phone case and would rather say that than ship a guess.
+4. Make the assistant answer from the scope on screen instead of matching a keyword, still from fixtures with no model.

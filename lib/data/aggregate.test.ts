@@ -20,6 +20,11 @@ const PORTFOLIO_LATEST_REVENUE = 22_850_419;
 const GERMANY_DIP_REVENUE = 1_211_930;
 const PORTFOLIO_GROWTH_PCT = 7.3;
 const PORTFOLIO_ATTAINMENT_PCT = 100.4;
+const EUROPE_LATEST = { actual: 7_057_380, forecast: 7_398_806, priorYear: 6_937_825, units: 32_030 };
+const EUROPE_GROWTH_PCT = 1.7;
+const EUROPE_ATTAINMENT_PCT = 95.4;
+const GERMANY_DIP_GROWTH_PCT = -31.0;
+const GERMANY_DIP_ATTAINMENT_PCT = 92.2;
 
 const germany = { ...PORTFOLIO, marketId: 'de' };
 const europe = { ...PORTFOLIO, regionId: 'eu' };
@@ -31,6 +36,10 @@ describe('sumSeries', () => {
 
   it('totals Germany at its March dip', () => {
     expect(sumSeries(dataset, germany, GERMANY_DIP).actual).toBe(GERMANY_DIP_REVENUE);
+  });
+
+  it('totals Europe at the latest period', () => {
+    expect(sumSeries(dataset, europe, LATEST)).toEqual(EUROPE_LATEST);
   });
 
   it('totals a region as the sum of its markets', () => {
@@ -72,6 +81,20 @@ describe('growthPct and attainmentPct', () => {
 
   it('gives the portfolio forecast attainment', () => {
     expect(attainmentPct(portfolio)).toBeCloseTo(PORTFOLIO_ATTAINMENT_PCT, PERCENT_PRECISION);
+  });
+
+  it('gives Europe a small gain that still misses forecast', () => {
+    const europeLatest = sumSeries(dataset, europe, LATEST);
+
+    expect(growthPct(europeLatest)).toBeCloseTo(EUROPE_GROWTH_PCT, PERCENT_PRECISION);
+    expect(attainmentPct(europeLatest)).toBeCloseTo(EUROPE_ATTAINMENT_PCT, PERCENT_PRECISION);
+  });
+
+  it('gives Germany a steep fall at its March dip', () => {
+    const germanyDip = sumSeries(dataset, germany, GERMANY_DIP);
+
+    expect(growthPct(germanyDip)).toBeCloseTo(GERMANY_DIP_GROWTH_PCT, PERCENT_PRECISION);
+    expect(attainmentPct(germanyDip)).toBeCloseTo(GERMANY_DIP_ATTAINMENT_PCT, PERCENT_PRECISION);
   });
 
   it('returns zero instead of dividing by zero', () => {

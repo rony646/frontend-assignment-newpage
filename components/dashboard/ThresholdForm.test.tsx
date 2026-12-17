@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PORTFOLIO } from '@/lib/data/aggregate';
@@ -87,7 +87,7 @@ describe('ThresholdForm', () => {
     await screen.findByText('Fix the highlighted field to save.');
     expect(offTrackInput().getAttribute('aria-invalid')).toBe('true');
     expect(describedText(offTrackInput())).toContain('Must be between 0 and 100.');
-    expect(document.activeElement).toBe(offTrackInput());
+    await waitFor(() => expect(document.activeElement).toBe(offTrackInput()));
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -98,7 +98,7 @@ describe('ThresholdForm', () => {
     submit('', '-1');
 
     await screen.findByText('Fix the highlighted field to save.');
-    expect(document.activeElement).toBe(atRiskInput());
+    await waitFor(() => expect(document.activeElement).toBe(atRiskInput()));
   });
 
   it('recolours the dashboard before the save returns and keeps it once saved', async () => {

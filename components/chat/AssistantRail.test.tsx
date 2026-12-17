@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dataset } from '@/lib/data/dataset';
 import { SUGGESTED_QUESTIONS } from '@/lib/data/suggested-questions';
 import type { StreamEvent } from '@/lib/schemas/stream';
-import { ENDED_EARLY_MESSAGE } from '@/lib/stream/read-answer-stream';
+import { ENDED_EARLY_MESSAGE, REQUEST_FAILED_MESSAGE } from '@/lib/stream/read-answer-stream';
 import { UrlStateProvider } from '@/lib/url/use-url-state';
 import { navigation, setQuery } from '@/tests/support/navigation';
 
@@ -32,6 +32,7 @@ const QUESTION = 'Why did Germany dip in March?';
 type FakeStream = {
   send: (event: StreamEvent) => Promise<void>;
   close: () => Promise<void>;
+  drop: () => Promise<void>;
   requests: string[];
 };
 
@@ -65,6 +66,12 @@ function fakeStream(): FakeStream {
       await act(async () => {
         await vi.waitFor(() => expect(controller).not.toBeNull());
         controller?.close();
+      });
+    },
+    drop: async () => {
+      await act(async () => {
+        await vi.waitFor(() => expect(controller).not.toBeNull());
+        controller?.error(new TypeError('network error'));
       });
     },
   };
@@ -298,6 +305,21 @@ describe('AssistantRail', () => {
     const alert = within(answerCard()).getByRole('alert');
     expect(answerCard().dataset.kind).toBe('error');
     expect(within(alert).getByText(ENDED_EARLY_MESSAGE)).toBeDefined();
+    expect(within(alert).getByText('The text above is unfinished.')).toBeDefined();
+    expect(within(answerCard()).getByText(/^Germany fell$/)).toBeDefined();
+    expect(within(alert).getByRole('button', { name: 'Retry' })).toBeDefined();
+  });
+
+  it('keeps the partial text and offers Retry when the connection drops mid-answer', async () => {
+    const stream = fakeStream();
+    render(<AssistantRail />);
+    askQuestion();
+
+    await stream.send({ type: 'token', value: 'Germany fell ' });
+    await stream.drop();
+
+    const alert = await within(answerCard()).findByRole('alert');
+    expect(within(alert).getByText(REQUEST_FAILED_MESSAGE)).toBeDefined();
     expect(within(alert).getByText('The text above is unfinished.')).toBeDefined();
     expect(within(answerCard()).getByText(/^Germany fell$/)).toBeDefined();
     expect(within(alert).getByRole('button', { name: 'Retry' })).toBeDefined();

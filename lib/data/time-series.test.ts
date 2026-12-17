@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { PORTFOLIO, sumSeries } from './aggregate';
 import { dataset } from './dataset';
-import { largestDrop, timeSeriesPoints, type TimeSeriesPoint } from './time-series';
+import {
+  largestDrop,
+  marketAnomalies,
+  timeSeriesPoints,
+  type TimeSeriesPoint,
+} from './time-series';
 
 const GERMANY = { ...PORTFOLIO, marketId: 'de' };
 const GERMANY_DIP = '2026-03';
@@ -54,5 +59,40 @@ describe('largestDrop', () => {
 
   it('returns nothing when revenue never falls', () => {
     expect(largestDrop([point('2025-01', LOW), point('2025-02', HIGH)])).toBeNull();
+  });
+});
+
+describe('marketAnomalies', () => {
+  it('reads the anomalies the dataset records for the selected market', () => {
+    expect(marketAnomalies(dataset, { ...PORTFOLIO, marketId: 'de' })).toEqual([
+      { period: '2026-03', type: 'dip', note: 'Revenue fell 27% versus the prior month.' },
+    ]);
+  });
+
+  it('keeps them when a product is selected inside the market', () => {
+    const scope = { ...PORTFOLIO, marketId: 'de', productId: 'veltrix' };
+    expect(marketAnomalies(dataset, scope).map((anomaly) => anomaly.period)).toEqual(['2026-03']);
+  });
+
+  it('returns none for a market without recorded anomalies', () => {
+    expect(marketAnomalies(dataset, { ...PORTFOLIO, marketId: 'jp' })).toEqual([]);
+  });
+
+  it('returns none above the market level', () => {
+    expect(marketAnomalies(dataset, PORTFOLIO)).toEqual([]);
+    expect(marketAnomalies(dataset, { ...PORTFOLIO, regionId: 'eu' })).toEqual([]);
+  });
+
+  it('drops an anomaly outside the periods in the data', () => {
+    const market = dataset.markets.find((entry) => entry.id === 'de');
+    if (!market) {
+      throw new Error('Germany is missing from the dataset');
+    }
+    const outside = { period: '1999-01', type: 'dip', note: 'Out of range.' };
+    const patched = {
+      ...dataset,
+      markets: [{ ...market, kpis: { ...market.kpis, anomalies: [outside] } }],
+    };
+    expect(marketAnomalies(patched, { ...PORTFOLIO, marketId: 'de' })).toEqual([]);
   });
 });

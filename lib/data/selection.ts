@@ -12,19 +12,22 @@ export type ActiveFilter = {
   label: string;
 };
 
-export type DrillLevel = 'portfolio' | 'region' | 'market';
+export type DrillLevel = 'portfolio' | 'region' | 'market' | 'product';
 
 export type Crumb = {
   level: DrillLevel;
   id: string | null;
   label: string;
+  place: Place;
 };
 
 export const PORTFOLIO_LABEL = 'Portfolio';
 
 const SCOPE_SEPARATOR = ' · ';
 
-type Place = Pick<UrlState, 'regionId' | 'marketId' | 'productId'>;
+export type Place = Pick<UrlState, 'regionId' | 'marketId' | 'productId'>;
+
+const PORTFOLIO_PLACE: Place = Object.freeze({ regionId: null, marketId: null, productId: null });
 
 const FILTER_LABELS: Record<FilterKind, string> = {
   region: 'Region',
@@ -74,13 +77,16 @@ export function activeFilters(state: UrlState, catalog: UrlCatalog): ActiveFilte
   return filters;
 }
 
-export function breadcrumb(state: Place, catalog: UrlCatalog): Crumb[] {
-  const crumbs: Crumb[] = [{ level: 'portfolio', id: null, label: PORTFOLIO_LABEL }];
+function placeCrumbs(state: Place, catalog: UrlCatalog): Crumb[] {
+  const crumbs: Crumb[] = [
+    { level: 'portfolio', id: null, label: PORTFOLIO_LABEL, place: PORTFOLIO_PLACE },
+  ];
   if (state.regionId) {
     crumbs.push({
       level: 'region',
       id: state.regionId,
       label: nameOf(catalog.regions, state.regionId),
+      place: { ...PORTFOLIO_PLACE, regionId: state.regionId },
     });
   }
   if (state.marketId) {
@@ -88,13 +94,27 @@ export function breadcrumb(state: Place, catalog: UrlCatalog): Crumb[] {
       level: 'market',
       id: state.marketId,
       label: nameOf(catalog.markets, state.marketId),
+      place: { ...PORTFOLIO_PLACE, regionId: state.regionId, marketId: state.marketId },
+    });
+  }
+  return crumbs;
+}
+
+export function breadcrumb(state: Place, catalog: UrlCatalog): Crumb[] {
+  const crumbs = placeCrumbs(state, catalog);
+  if (state.productId) {
+    crumbs.push({
+      level: 'product',
+      id: state.productId,
+      label: nameOf(catalog.products, state.productId),
+      place: { regionId: state.regionId, marketId: state.marketId, productId: state.productId },
     });
   }
   return crumbs;
 }
 
 export function scopeName(state: Place, catalog: UrlCatalog): string {
-  const place = breadcrumb(state, catalog).at(-1)?.label ?? PORTFOLIO_LABEL;
+  const place = placeCrumbs(state, catalog).at(-1)?.label ?? PORTFOLIO_LABEL;
   return state.productId ? `${place}, ${nameOf(catalog.products, state.productId)}` : place;
 }
 

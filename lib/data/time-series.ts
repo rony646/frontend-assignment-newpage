@@ -1,4 +1,4 @@
-import type { Dataset, Period } from '@/lib/schemas/dataset';
+import type { Anomaly, Dataset, Period } from '@/lib/schemas/dataset';
 
 import { monthlySeries, type Scope } from './aggregate';
 
@@ -57,4 +57,13 @@ export function largestDrop(points: readonly TimeSeriesPoint[]): MonthlyDrop | n
       (worst, change) => (worst === null || change.changePct < worst.changePct ? change : worst),
       null,
     );
+}
+
+export function marketAnomalies(dataset: Dataset, scope: Scope): Anomaly[] {
+  const market = dataset.markets.find((entry) => entry.id === scope.marketId);
+  if (!market) {
+    return [];
+  }
+  const periods = new Set(dataset.meta.periods);
+  return market.kpis.anomalies.filter((anomaly) => periods.has(anomaly.period));
 }

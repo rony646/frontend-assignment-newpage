@@ -11,18 +11,23 @@ export type MarketRow = {
   target: number;
   attainmentPct: number;
   growthPct: number;
+  sharePct: number;
   statusKpi: StatusKpi;
 };
 
 type NumericSortKey = Exclude<SortKey, 'market'>;
 
-type NumericRowFields = Pick<MarketRow, 'revenue' | 'target' | 'attainmentPct' | 'growthPct'>;
+type NumericRowFields = Pick<
+  MarketRow,
+  'revenue' | 'target' | 'attainmentPct' | 'growthPct' | 'sharePct'
+>;
 
 const NUMERIC_FIELDS: Record<NumericSortKey, keyof NumericRowFields> = {
   revenue: 'revenue',
   target: 'target',
   attainment: 'attainmentPct',
   growth: 'growthPct',
+  share: 'sharePct',
 };
 
 export function marketsInScope(dataset: Dataset, scope: Scope) {
@@ -41,6 +46,7 @@ export function marketRows(dataset: Dataset, scope: Scope, period: Period): Mark
       target: totals.forecast,
       attainmentPct: attainmentPct(totals),
       growthPct: growthPct(totals),
+      sharePct: market.kpis.sharePct,
       statusKpi: statusKpi(market),
     };
   });

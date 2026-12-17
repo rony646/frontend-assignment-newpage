@@ -67,6 +67,22 @@ describe('breadcrumb', () => {
       'Germany',
     ]);
   });
+
+  it('ends at the product, and each level above it leads back without the product', () => {
+    const crumbs = breadcrumb(stateFor('market=de&product=veltrix'), dataset);
+    expect(crumbs.map((crumb) => crumb.label)).toEqual([
+      'Portfolio',
+      'Europe',
+      'Germany',
+      'Veltrix',
+    ]);
+    expect(crumbs.map((crumb) => crumb.place)).toEqual([
+      { regionId: null, marketId: null, productId: null },
+      { regionId: 'eu', marketId: null, productId: null },
+      { regionId: 'eu', marketId: 'de', productId: null },
+      { regionId: 'eu', marketId: 'de', productId: 'veltrix' },
+    ]);
+  });
 });
 
 describe('scopeName', () => {

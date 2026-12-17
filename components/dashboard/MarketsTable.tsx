@@ -25,6 +25,7 @@ const COLUMNS: readonly Column[] = [
   { key: 'target', label: 'Target', numeric: true },
   { key: 'attainment', label: 'Attainment', numeric: true },
   { key: 'growth', label: 'Growth', numeric: true },
+  { key: 'share', label: 'Share', numeric: true },
 ];
 
 const ARIA_SORT: Record<SortDirection, 'ascending' | 'descending'> = {
@@ -137,6 +138,7 @@ export function MarketsTable({ rows, currency, statusPeriod }: MarketsTableProps
                 >
                   {formatSignedPercent(row.growthPct)}
                 </td>
+                <td className="px-2 py-1.5 text-right">{formatPercent(row.sharePct)}</td>
                 <td className="px-2 py-1.5 whitespace-nowrap">
                   <StatusBadge status={statusOf(row.statusKpi)} />
                 </td>
@@ -146,7 +148,7 @@ export function MarketsTable({ rows, currency, statusPeriod }: MarketsTableProps
         </table>
       </div>
       <p className="mt-3 text-caption text-faint">
-        Status is the latest reported, {formatPeriod(statusPeriod)}.
+        Share and status are the latest reported, {formatPeriod(statusPeriod)}.
       </p>
     </section>
   );

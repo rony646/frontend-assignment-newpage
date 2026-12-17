@@ -8,6 +8,7 @@ import { ConsoleLayout } from '@/components/dashboard/ConsoleLayout';
 import { KpiTiles } from '@/components/dashboard/KpiTiles';
 import { TimeSeriesPanel } from '@/components/charts/time-series/TimeSeriesPanel';
 import { MarketsTable } from '@/components/dashboard/MarketsTable';
+import { TopMovers } from '@/components/dashboard/TopMovers';
 import { SelectorBar } from '@/components/dashboard/SelectorBar';
 import { ThresholdForm } from '@/components/dashboard/ThresholdForm';
 import { ViewToggle } from '@/components/dashboard/ViewToggle';
@@ -18,7 +19,8 @@ import { marketMapRows } from '@/lib/data/map';
 import { marketRows } from '@/lib/data/markets-table';
 import { radarComparison } from '@/lib/data/radar';
 import { scopeName } from '@/lib/data/selection';
-import { largestDrop, timeSeriesPoints } from '@/lib/data/time-series';
+import { topMovers } from '@/lib/data/top-movers';
+import { largestDrop, marketAnomalies, timeSeriesPoints } from '@/lib/data/time-series';
 import { formatPeriod } from '@/lib/format/period';
 import { UrlStateProvider } from '@/lib/url/use-url-state';
 import {
@@ -44,6 +46,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const url = parseUrlState(toSearchParams(await searchParams), catalog);
   const scope = { regionId: url.regionId, marketId: url.marketId, productId: url.productId };
   const points = timeSeriesPoints(dataset, scope);
+  const rows = marketRows(dataset, scope, url.period);
+  const anomalies = marketAnomalies(dataset, scope);
   const analyst = url.view === 'analyst';
 
   return (
@@ -60,6 +64,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             tiles={kpiTiles(dataset, scope, url.period, url.comparison)}
             currency={meta.currency}
           />
+          <TopMovers movers={topMovers(rows)} period={url.period} />
           <div className="grid gap-3.5 lg:grid-cols-[1.5fr_1fr]">
             <ChoroplethPanel
               rows={marketMapRows(dataset, url.period, url.productId)}
@@ -76,7 +81,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               <TimeSeriesPanel
                 scopeName={scopeName(url, catalog)}
                 points={points}
-                drop={largestDrop(points)}
+                drop={anomalies.length > 0 ? null : largestDrop(points)}
+                anomalies={anomalies}
                 currency={meta.currency}
               />
             </div>
@@ -84,12 +90,14 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           {analyst && (
             <div className="grid gap-3.5 lg:grid-cols-2">
               <HeatMap grid={attainmentGrid(dataset, scope, url.period)} />
-              <MarketsTable
-                rows={marketRows(dataset, scope, url.period)}
-                currency={meta.currency}
-                statusPeriod={meta.latestPeriod}
-              />
               <ThresholdForm />
+              <div className="lg:col-span-2">
+                <MarketsTable
+                  rows={rows}
+                  currency={meta.currency}
+                  statusPeriod={meta.latestPeriod}
+                />
+              </div>
             </div>
           )}
         </ConsoleLayout>

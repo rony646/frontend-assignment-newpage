@@ -23,7 +23,7 @@ export function UrlStateProvider({
   return <UrlCatalogContext.Provider value={catalog}>{children}</UrlCatalogContext.Provider>;
 }
 
-function useUrlCatalog(): UrlCatalog {
+export function useUrlCatalog(): UrlCatalog {
   const catalog = useContext(UrlCatalogContext);
   if (!catalog) {
     throw new Error('useUrlState must be used inside UrlStateProvider');
@@ -54,6 +54,17 @@ export function useUrlState() {
     selectMarket: (marketId: string | null) => navigate({ marketId }, 'push'),
     selectProduct: (productId: string | null) => navigate({ productId }, 'push'),
     setCompare: (compare: string[]) => navigate({ compare }, 'push'),
+    clearScope: () =>
+      navigate(
+        {
+          regionId: null,
+          marketId: null,
+          productId: null,
+          period: catalog.meta.latestPeriod,
+          compare: [],
+        },
+        'push',
+      ),
     setPeriod: (period: string) => navigate({ period }, 'replace'),
     setView: (view: View) => navigate({ view }, 'replace'),
     setMapKpi: (mapKpi: MapKpi) => navigate({ mapKpi }, 'replace'),

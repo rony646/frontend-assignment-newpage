@@ -15,13 +15,16 @@ vi.mock(
   async () => (await import('@/tests/support/navigation')).navigationModule,
 );
 
-function AssistantRail({ scopeLabel }: { scopeLabel: string }) {
+function AssistantRail() {
   return (
     <UrlStateProvider catalog={dataset}>
-      <Rail scopeLabel={scopeLabel} />
+      <Rail />
     </UrlStateProvider>
   );
 }
+
+const PORTFOLIO_SCOPE = { regionId: null, marketId: null, productId: null, period: '2026-05' };
+const GERMANY_MARCH = { regionId: 'eu', marketId: 'de', productId: null, period: '2026-03' };
 
 const encoder = new TextEncoder();
 const QUESTION = 'Why did Germany dip in March?';
@@ -87,14 +90,15 @@ afterEach(() => {
 });
 
 describe('AssistantRail', () => {
-  it('states the scope it is reading', () => {
-    render(<AssistantRail scopeLabel="Germany · May 2026" />);
+  it('states the scope it is reading from the URL', () => {
+    setQuery('market=de');
+    render(<AssistantRail />);
     expect(screen.getByText('Reading: Germany · May 2026')).toBeDefined();
   });
 
   it('grows the answer token by token and keeps the partial text after Stop', async () => {
     const stream = fakeStream();
-    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    render(<AssistantRail />);
     askQuestion();
 
     await stream.send({ type: 'token', value: 'Germany ' });
@@ -116,7 +120,7 @@ describe('AssistantRail', () => {
 
   it('shows the confidence the stream reports once the answer is done', async () => {
     const stream = fakeStream();
-    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    render(<AssistantRail />);
     askQuestion();
 
     await stream.send({ type: 'token', value: 'Germany dipped.' });
@@ -129,18 +133,20 @@ describe('AssistantRail', () => {
 
   it('asks a suggested question when it is picked', () => {
     const stream = fakeStream();
-    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    render(<AssistantRail />);
     const [first] = SUGGESTED_QUESTIONS;
 
     fireEvent.click(screen.getByRole('button', { name: first?.question }));
 
-    expect(stream.requests).toEqual([JSON.stringify({ question: first?.question })]);
+    expect(stream.requests).toEqual([
+      JSON.stringify({ question: first?.question, scope: PORTFOLIO_SCOPE }),
+    ]);
     expect(screen.getByText(first?.question ?? '', { selector: 'p' })).toBeDefined();
   });
 
   it('places a chip next to the claim and lists the evidence once the answer is done', async () => {
     const stream = fakeStream();
-    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    render(<AssistantRail />);
     askQuestion();
 
     await stream.send({ type: 'token', value: 'Germany dipped in March. ' });
@@ -162,7 +168,7 @@ describe('AssistantRail', () => {
   it('moves the dashboard to the evidence when a source is opened', async () => {
     setQuery('region=apac');
     const stream = fakeStream();
-    render(<AssistantRail scopeLabel="APAC · May 2026" />);
+    render(<AssistantRail />);
     askQuestion();
 
     await stream.send({ type: 'token', value: 'Veltrix fell in Germany.' });
@@ -183,7 +189,7 @@ describe('AssistantRail', () => {
 
   it('marks an unknown source as unresolved without an Open control', async () => {
     const stream = fakeStream();
-    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    render(<AssistantRail />);
     askQuestion();
 
     await stream.send({ type: 'token', value: 'Atlantis grew.' });
@@ -200,7 +206,7 @@ describe('AssistantRail', () => {
 
   it('says so when a finished answer cites no sources', async () => {
     const stream = fakeStream();
-    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    render(<AssistantRail />);
     askQuestion();
 
     await stream.send({ type: 'token', value: 'Hard to say.' });
@@ -211,7 +217,7 @@ describe('AssistantRail', () => {
 
   it('keeps a normal answer free of uncertainty markers', async () => {
     const stream = fakeStream();
-    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    render(<AssistantRail />);
     askQuestion();
 
     await stream.send({ type: 'token', value: 'Germany dipped.' });
@@ -224,7 +230,7 @@ describe('AssistantRail', () => {
 
   it('marks a low confidence answer as uncertain and keeps its text and evidence', async () => {
     const stream = fakeStream();
-    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    render(<AssistantRail />);
     askQuestion();
 
     await stream.send({ type: 'token', value: 'Italy is likely the cause.' });
@@ -244,7 +250,7 @@ describe('AssistantRail', () => {
 
   it('replaces an abstained answer and hands the question back for editing', async () => {
     const stream = fakeStream();
-    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    render(<AssistantRail />);
     askQuestion();
 
     await stream.send({ type: 'token', value: 'I have no data for next year.' });
@@ -264,7 +270,7 @@ describe('AssistantRail', () => {
 
   it('shows the error message with a Retry that re-sends the same question', async () => {
     const stream = fakeStream();
-    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    render(<AssistantRail />);
     askQuestion();
 
     await stream.send({ type: 'error', message: 'The model service timed out.' });
@@ -276,14 +282,14 @@ describe('AssistantRail', () => {
 
     fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
 
-    const body = JSON.stringify({ question: QUESTION });
+    const body = JSON.stringify({ question: QUESTION, scope: PORTFOLIO_SCOPE });
     expect(stream.requests).toEqual([body, body]);
     expect(within(answerCard()).queryByRole('alert')).toBeNull();
   });
 
   it('treats a stream that closes before done as an error and keeps the partial text', async () => {
     const stream = fakeStream();
-    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    render(<AssistantRail />);
     askQuestion();
 
     await stream.send({ type: 'token', value: 'Germany fell ' });
@@ -295,5 +301,55 @@ describe('AssistantRail', () => {
     expect(within(alert).getByText('The text above is unfinished.')).toBeDefined();
     expect(within(answerCard()).getByText(/^Germany fell$/)).toBeDefined();
     expect(within(alert).getByRole('button', { name: 'Retry' })).toBeDefined();
+  });
+
+  it('sends the scope on screen with the question and states it under the question', () => {
+    setQuery('market=de&period=2026-03');
+    const stream = fakeStream();
+    render(<AssistantRail />);
+    askQuestion();
+
+    expect(stream.requests).toEqual([JSON.stringify({ question: QUESTION, scope: GERMANY_MARCH })]);
+    expect(screen.getByText('Asked about Germany · Mar 2026')).toBeDefined();
+    expect(screen.queryByText(/Dashboard now shows/)).toBeNull();
+  });
+
+  it('keeps the answer and its scope when the dashboard moves mid-stream', async () => {
+    setQuery('market=de&period=2026-03');
+    const stream = fakeStream();
+    const { rerender } = render(<AssistantRail />);
+    askQuestion();
+    await stream.send({ type: 'token', value: 'Germany dipped ' });
+
+    setQuery('region=apac');
+    rerender(<AssistantRail />);
+    await stream.send({ type: 'token', value: 'in March.' });
+
+    expect(screen.getByText('Reading: APAC · May 2026')).toBeDefined();
+    expect(screen.getByText('Asked about Germany · Mar 2026')).toBeDefined();
+    expect(screen.getByText(/Dashboard now shows APAC · May 2026/)).toBeDefined();
+    expect(within(answerCard()).getByText(/^Germany dipped in March\.$/)).toBeDefined();
+    expect(answerCard().getAttribute('aria-busy')).toBe('true');
+    expect(stream.requests).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Germany · Mar 2026' }));
+    expect(navigation.push).toHaveBeenCalledWith('/?market=de&period=2026-03', { scroll: false });
+  });
+
+  it('moves the dashboard when an inline citation is clicked', async () => {
+    const stream = fakeStream();
+    render(<AssistantRail />);
+    askQuestion();
+
+    await stream.send({ type: 'token', value: 'Germany dipped in March.' });
+    await stream.send({
+      type: 'done',
+      kind: 'normal',
+      citations: [{ marketId: 'de', period: '2026-03' }],
+      confidence: 'high',
+    });
+    fireEvent.click(within(answerCard()).getByRole('button', { name: 'Source: DE · Mar 2026' }));
+
+    expect(navigation.push).toHaveBeenCalledWith('/?market=de&period=2026-03', { scroll: false });
   });
 });

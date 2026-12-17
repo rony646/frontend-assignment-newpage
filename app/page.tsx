@@ -94,7 +94,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               </div>
             )}
           </main>
-          <AssistantRail scopeLabel={`${scopeName(url, catalog)} · ${formatPeriod(url.period)}`} />
+          <AssistantRail />
         </div>
       </Suspense>
     </UrlStateProvider>

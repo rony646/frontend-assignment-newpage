@@ -6,6 +6,11 @@ import { POST } from './route';
 const BAD_REQUEST_STATUS = 400;
 const EVENT_SEPARATOR = '\n\n';
 const DATA_PREFIX = 'data: ';
+const SCOPE = { regionId: 'eu', marketId: 'de', productId: null, period: '2026-03' };
+
+function ask(question: string): string {
+  return JSON.stringify({ question, scope: SCOPE });
+}
 
 function chatRequest(body: string): Request {
   return new Request('http://localhost/api/chat', {
@@ -23,14 +28,20 @@ function parseEvents(payload: string) {
 }
 
 describe('POST /api/chat', () => {
-  it.each(['{}', '{"question":""}', 'not json'])('returns 400 for %s', async (body) => {
+  it.each([
+    '{}',
+    '{"question":""}',
+    'not json',
+    JSON.stringify({ question: 'Why did Germany dip?' }),
+    JSON.stringify({ question: 'Why did Germany dip?', scope: { ...SCOPE, period: 'soon' } }),
+  ])('returns 400 for %s', async (body) => {
     const response = await POST(chatRequest(body));
 
     expect(response.status).toBe(BAD_REQUEST_STATUS);
   });
 
   it('streams the error fixture as a single error event', async () => {
-    const response = await POST(chatRequest(JSON.stringify({ question: 'force error' })));
+    const response = await POST(chatRequest(ask('force error')));
 
     expect(response.headers.get('Content-Type')).toBe('text/event-stream');
     expect(response.headers.get('Cache-Control')).toBe('no-cache, no-transform');
@@ -40,7 +51,7 @@ describe('POST /api/chat', () => {
   });
 
   it('streams tokens and ends with a done event', async () => {
-    const response = await POST(chatRequest(JSON.stringify({ question: 'Why did Germany dip?' })));
+    const response = await POST(chatRequest(ask('Why did Germany dip?')));
 
     const events = parseEvents(await response.text());
     expect(events.at(-1)?.type).toBe('done');

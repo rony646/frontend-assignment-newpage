@@ -1,5 +1,5 @@
 import { pickFixture, toStreamEvents } from '@/lib/data/fixtures';
-import { chatRequestSchema } from '@/lib/schemas/chat';
+import { chatRequestSchema, type ChatRequest } from '@/lib/schemas/chat';
 import type { StreamEvent } from '@/lib/schemas/stream';
 
 export const runtime = 'nodejs';
@@ -23,10 +23,10 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function readQuestion(request: Request): Promise<string | null> {
+async function readChatRequest(request: Request): Promise<ChatRequest | null> {
   const body: unknown = await request.json().catch(() => null);
   const parsed = chatRequestSchema.safeParse(body);
-  return parsed.success ? parsed.data.question : null;
+  return parsed.success ? parsed.data : null;
 }
 
 function streamEvents(events: StreamEvent[]): ReadableStream<Uint8Array> {
@@ -48,16 +48,16 @@ function streamEvents(events: StreamEvent[]): ReadableStream<Uint8Array> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const question = await readQuestion(request);
-  if (question === null) {
+  const chat = await readChatRequest(request);
+  if (chat === null) {
     return Response.json(
-      { error: 'Expected a JSON body with a non-empty question.' },
+      { error: 'Expected a JSON body with a non-empty question and its scope.' },
       {
         status: BAD_REQUEST_STATUS,
       },
     );
   }
 
-  const events = toStreamEvents(pickFixture(question));
+  const events = toStreamEvents(pickFixture(chat.question));
   return new Response(streamEvents(events), { headers: SSE_HEADERS });
 }

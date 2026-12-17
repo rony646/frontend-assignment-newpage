@@ -1,4 +1,5 @@
 import { formatPeriod } from '@/lib/format/period';
+import type { ChatScope } from '@/lib/schemas/chat';
 import type { UrlCatalog, UrlState } from '@/lib/url/url-state';
 
 type Named = { id: string; name: string };
@@ -20,6 +21,10 @@ export type Crumb = {
 };
 
 export const PORTFOLIO_LABEL = 'Portfolio';
+
+const SCOPE_SEPARATOR = ' · ';
+
+type Place = Pick<UrlState, 'regionId' | 'marketId' | 'productId'>;
 
 const FILTER_LABELS: Record<FilterKind, string> = {
   region: 'Region',
@@ -69,7 +74,7 @@ export function activeFilters(state: UrlState, catalog: UrlCatalog): ActiveFilte
   return filters;
 }
 
-export function breadcrumb(state: UrlState, catalog: UrlCatalog): Crumb[] {
+export function breadcrumb(state: Place, catalog: UrlCatalog): Crumb[] {
   const crumbs: Crumb[] = [{ level: 'portfolio', id: null, label: PORTFOLIO_LABEL }];
   if (state.regionId) {
     crumbs.push({
@@ -88,7 +93,29 @@ export function breadcrumb(state: UrlState, catalog: UrlCatalog): Crumb[] {
   return crumbs;
 }
 
-export function scopeName(state: UrlState, catalog: UrlCatalog): string {
+export function scopeName(state: Place, catalog: UrlCatalog): string {
   const place = breadcrumb(state, catalog).at(-1)?.label ?? PORTFOLIO_LABEL;
   return state.productId ? `${place}, ${nameOf(catalog.products, state.productId)}` : place;
+}
+
+export function chatScope(state: ChatScope): ChatScope {
+  return {
+    regionId: state.regionId,
+    marketId: state.marketId,
+    productId: state.productId,
+    period: state.period,
+  };
+}
+
+export function scopeLabel(scope: ChatScope, catalog: UrlCatalog): string {
+  return `${scopeName(scope, catalog)}${SCOPE_SEPARATOR}${formatPeriod(scope.period)}`;
+}
+
+export function sameScope(left: ChatScope, right: ChatScope): boolean {
+  return (
+    left.regionId === right.regionId &&
+    left.marketId === right.marketId &&
+    left.productId === right.productId &&
+    left.period === right.period
+  );
 }

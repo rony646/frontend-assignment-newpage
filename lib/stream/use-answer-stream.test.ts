@@ -4,6 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useAnswerStream } from './use-answer-stream';
 
 const encoder = new TextEncoder();
+const PORTFOLIO_SCOPE = { regionId: null, marketId: null, productId: null, period: '2026-05' };
+
+function requestFor(question: string) {
+  return { question, scope: PORTFOLIO_SCOPE };
+}
 
 function tokenChunk(value: string): Uint8Array {
   return encoder.encode(`data: ${JSON.stringify({ type: 'token', value })}\n\n`);
@@ -42,7 +47,7 @@ describe('useAnswerStream', () => {
     const signals = stubOpenStream([tokenChunk('Germany '), tokenChunk('dipped')]);
     const { result } = renderHook(() => useAnswerStream());
 
-    act(() => result.current.ask('Why did Germany dip?'));
+    act(() => result.current.ask(requestFor('Why did Germany dip?')));
     await waitFor(() => expect(result.current.text).toBe('Germany dipped'));
     expect(result.current.status).toBe('streaming');
 
@@ -58,9 +63,9 @@ describe('useAnswerStream', () => {
     const signals = stubOpenStream([tokenChunk('First')]);
     const { result } = renderHook(() => useAnswerStream());
 
-    act(() => result.current.ask('first'));
+    act(() => result.current.ask(requestFor('first')));
     await waitFor(() => expect(result.current.text).toBe('First'));
-    act(() => result.current.ask('second'));
+    act(() => result.current.ask(requestFor('second')));
 
     expect(signals[0]?.aborted).toBe(true);
     await waitFor(() => expect(result.current.text).toBe('First'));
@@ -72,7 +77,7 @@ describe('useAnswerStream', () => {
     const signals = stubOpenStream([tokenChunk('Hi')]);
     const { result, unmount } = renderHook(() => useAnswerStream());
 
-    act(() => result.current.ask('question'));
+    act(() => result.current.ask(requestFor('question')));
     await waitFor(() => expect(result.current.text).toBe('Hi'));
     unmount();
 

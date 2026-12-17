@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 
+import type { ChatRequest } from '@/lib/schemas/chat';
+
 import { answerReducer, initialAnswerState, type AnswerState } from './answer-reducer';
 import { readAnswerStream } from './read-answer-stream';
 
 export type AnswerStream = AnswerState & {
-  ask: (question: string) => void;
+  ask: (request: ChatRequest) => void;
   stop: () => void;
 };
 
@@ -20,12 +22,12 @@ export function useAnswerStream(): AnswerStream {
     dispatch({ type: 'stop' });
   }, []);
 
-  const ask = useCallback((question: string) => {
+  const ask = useCallback((request: ChatRequest) => {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
     dispatch({ type: 'start' });
-    void readAnswerStream(question, controller.signal, dispatch);
+    void readAnswerStream(request, controller.signal, dispatch);
   }, []);
 
   useEffect(() => () => controllerRef.current?.abort(), []);

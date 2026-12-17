@@ -10,6 +10,7 @@ import { TimeSeriesPanel } from '@/components/charts/time-series/TimeSeriesPanel
 import { MarketsTable } from '@/components/dashboard/MarketsTable';
 import { SelectorBar } from '@/components/dashboard/SelectorBar';
 import { ThresholdForm } from '@/components/dashboard/ThresholdForm';
+import { ViewToggle } from '@/components/dashboard/ViewToggle';
 import { dataset } from '@/lib/data/dataset';
 import { attainmentGrid } from '@/lib/data/heat-map';
 import { kpiTiles } from '@/lib/data/kpi-tiles';
@@ -43,6 +44,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const url = parseUrlState(toSearchParams(await searchParams), catalog);
   const scope = { regionId: url.regionId, marketId: url.marketId, productId: url.productId };
   const points = timeSeriesPoints(dataset, scope);
+  const analyst = url.view === 'analyst';
 
   return (
     <UrlStateProvider catalog={catalog}>
@@ -52,6 +54,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             <header className="flex flex-wrap items-center gap-6">
               <h1 className="text-title">Market Operations</h1>
               <Breadcrumb />
+              <ViewToggle />
             </header>
             <SelectorBar />
             <KpiTiles
@@ -65,10 +68,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 scopeLabel={scopeLabel(catalog, url.period, url.productId)}
               />
               <div className="flex flex-col gap-3.5">
-                <RadarPanel
-                  comparison={radarComparison(dataset, url, url.period)}
-                  periodLabel={formatPeriod(url.period)}
-                />
+                {analyst && (
+                  <RadarPanel
+                    comparison={radarComparison(dataset, url, url.period)}
+                    periodLabel={formatPeriod(url.period)}
+                  />
+                )}
                 <TimeSeriesPanel
                   scopeName={scopeName(url, catalog)}
                   points={points}
@@ -77,15 +82,17 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 />
               </div>
             </div>
-            <div className="grid gap-3.5 lg:grid-cols-2">
-              <HeatMap grid={attainmentGrid(dataset, scope, url.period)} />
-              <MarketsTable
-                rows={marketRows(dataset, scope, url.period)}
-                currency={meta.currency}
-                statusPeriod={meta.latestPeriod}
-              />
-              <ThresholdForm />
-            </div>
+            {analyst && (
+              <div className="grid gap-3.5 lg:grid-cols-2">
+                <HeatMap grid={attainmentGrid(dataset, scope, url.period)} />
+                <MarketsTable
+                  rows={marketRows(dataset, scope, url.period)}
+                  currency={meta.currency}
+                  statusPeriod={meta.latestPeriod}
+                />
+                <ThresholdForm />
+              </div>
+            )}
           </main>
           <AssistantRail scopeLabel={`${scopeName(url, catalog)} · ${formatPeriod(url.period)}`} />
         </div>

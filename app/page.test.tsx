@@ -63,3 +63,42 @@ test('keeps generated answers in the assistant rail, apart from the authoritativ
   expect(within(dashboard).queryByText(/generated/i)).toBeNull();
   expect(dashboard.contains(rail)).toBe(false);
 });
+
+const ANALYST_SECTIONS = [
+  /^Attainment by product/,
+  'Attainment by market and month',
+  'All markets',
+  'Alert thresholds',
+];
+
+const SHARED_SECTIONS = [/^Key figures/, 'Forecast attainment by market', /over time$/];
+
+async function renderView(query: Record<string, string>) {
+  setQuery(new URLSearchParams(query).toString());
+  render(
+    <ThresholdsProvider>
+      {await HomePage({ searchParams: Promise.resolve(query) })}
+    </ThresholdsProvider>,
+  );
+}
+
+test('leaves the analyst sections unmounted in executive mode', async () => {
+  await renderView({ view: 'executive', region: 'eu' });
+  for (const name of SHARED_SECTIONS) {
+    expect(screen.getByRole('region', { name })).toBeDefined();
+  }
+  for (const name of ANALYST_SECTIONS) {
+    expect(screen.queryByRole('region', { name })).toBeNull();
+  }
+  expect(screen.getByRole('complementary', { name: 'Assistant' })).toBeDefined();
+  expect(screen.getByRole('radio', { name: 'Executive' }).getAttribute('aria-checked')).toBe(
+    'true',
+  );
+});
+
+test('renders every section in analyst mode', async () => {
+  await renderView({});
+  for (const name of [...SHARED_SECTIONS, ...ANALYST_SECTIONS]) {
+    expect(screen.getByRole('region', { name })).toBeDefined();
+  }
+});

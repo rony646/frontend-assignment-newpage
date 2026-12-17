@@ -133,6 +133,40 @@ describe('readAnswerStream', () => {
     expect(await read()).toMatchObject({ status: 'error', errorMessage: ENDED_EARLY_MESSAGE });
   });
 
+  it('drops an event cut off mid-way and reports the early end', async () => {
+    stubFetch(new Response(`${sseOf([{ type: 'token', value: 'Kept ' }])}data: {"type":"tok`));
+
+    expect(await read()).toMatchObject({
+      status: 'error',
+      text: 'Kept ',
+      errorMessage: ENDED_EARLY_MESSAGE,
+    });
+  });
+
+  it('keeps the text so far when the connection drops mid-answer', async () => {
+    const chunks = [encoder.encode(sseOf([{ type: 'token', value: 'Germany fell ' }]))];
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        const chunk = chunks.shift();
+        if (chunk) controller.enqueue(chunk);
+        else controller.error(new TypeError('network error'));
+      },
+    });
+    stubFetch(new Response(body));
+
+    expect(await read()).toMatchObject({
+      status: 'error',
+      text: 'Germany fell ',
+      errorMessage: REQUEST_FAILED_MESSAGE,
+    });
+  });
+
+  it('reports a request that never reaches the server', async () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockRejectedValue(new TypeError('offline')));
+
+    expect(await read()).toMatchObject({ status: 'error', errorMessage: REQUEST_FAILED_MESSAGE });
+  });
+
   it('reports a failed response', async () => {
     stubFetch(new Response('nope', { status: SERVER_ERROR_STATUS }));
 

@@ -1,0 +1,7 @@
+.next
+node_modules
+docs
+design
+data
+package-lock.json
+next-env.d.ts

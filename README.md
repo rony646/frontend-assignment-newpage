@@ -4,6 +4,14 @@ A streaming assistant and a dashboard over the market dataset from the starter p
 
 Live: https://frontend-assignment-newpage.vercel.app
 
+## Screenshots
+
+![Dashboard drilled into Germany: key figures with Germany off track, the attainment map with Germany outlined, and product attainment for Germany](public/screenshots/dashboard-germany.png)
+
+![The assistant answering "Why did Germany dip?" with high confidence, citation chips in the text and an evidence list of three sources](public/screenshots/assistant-answer.png)
+
+![The assistant declining "Will sales grow next year?" with low confidence and no citations, because the data ends in May 2026](public/screenshots/assistant-abstain.png)
+
 > Draft. TODO sections get written as the code lands.
 
 ## Setup

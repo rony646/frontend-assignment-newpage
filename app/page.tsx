@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { ChoroplethPanel } from '@/components/charts/choropleth/ChoroplethPanel';
 import { HeatMap } from '@/components/charts/heat-map/HeatMap';
 import { RadarPanel } from '@/components/charts/radar/RadarPanel';
+import { AssistantRail } from '@/components/chat/AssistantRail';
 import { Breadcrumb } from '@/components/dashboard/Breadcrumb';
 import { KpiTiles } from '@/components/dashboard/KpiTiles';
 import { TimeSeriesPanel } from '@/components/charts/time-series/TimeSeriesPanel';
@@ -67,24 +68,31 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 comparison={radarComparison(dataset, url, url.period)}
                 periodLabel={formatPeriod(url.period)}
               />
-              <TimeSeriesPanel
-                scopeName={scopeName(url, catalog)}
-                points={points}
-                drop={largestDrop(points)}
-                currency={meta.currency}
-              />
+              <div className="flex flex-col gap-3.5">
+                <RadarPanel
+                  comparison={radarComparison(dataset, url, url.period)}
+                  periodLabel={formatPeriod(url.period)}
+                />
+                <TimeSeriesPanel
+                  scopeName={scopeName(url, catalog)}
+                  points={points}
+                  drop={largestDrop(points)}
+                  currency={meta.currency}
+                />
+              </div>
             </div>
-          </div>
-          <div className="grid gap-3.5 lg:grid-cols-2">
-            <HeatMap grid={attainmentGrid(dataset, scope, url.period)} />
-            <MarketsTable
-              rows={marketRows(dataset, scope, url.period)}
-              currency={meta.currency}
-              statusPeriod={meta.latestPeriod}
-            />
-            <ThresholdForm />
-          </div>
-        </main>
+            <div className="grid gap-3.5 lg:grid-cols-2">
+              <HeatMap grid={attainmentGrid(dataset, scope, url.period)} />
+              <MarketsTable
+                rows={marketRows(dataset, scope, url.period)}
+                currency={meta.currency}
+                statusPeriod={meta.latestPeriod}
+              />
+              <ThresholdForm />
+            </div>
+          </main>
+          <AssistantRail scopeLabel={`${scopeName(url, catalog)} · ${formatPeriod(url.period)}`} />
+        </div>
       </Suspense>
     </UrlStateProvider>
   );

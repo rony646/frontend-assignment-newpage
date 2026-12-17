@@ -12,11 +12,18 @@ export const MAP_KPIS = [
   'forecastAttainmentPct',
 ] as const satisfies readonly (keyof Kpis)[];
 
+export const SORT_KEYS = ['market', 'revenue', 'target', 'attainment', 'growth'] as const;
+export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
+
 export type View = (typeof VIEWS)[number];
 export type MapKpi = (typeof MAP_KPIS)[number];
+export type SortKey = (typeof SORT_KEYS)[number];
+export type SortDirection = (typeof SORT_DIRECTIONS)[number];
 
 export const DEFAULT_VIEW: View = 'analyst';
 export const DEFAULT_MAP_KPI: MapKpi = 'revenue';
+export const DEFAULT_SORT_KEY: SortKey = 'revenue';
+export const DEFAULT_SORT_DIRECTION: SortDirection = 'desc';
 
 export const URL_PARAM = {
   region: 'region',
@@ -26,6 +33,8 @@ export const URL_PARAM = {
   compare: 'compare',
   view: 'view',
   mapKpi: 'kpi',
+  sortKey: 'sort',
+  sortDirection: 'dir',
 } as const;
 
 const LIST_SEPARATOR = ',';
@@ -40,12 +49,29 @@ export type UrlState = {
   compare: string[];
   view: View;
   mapKpi: MapKpi;
+  sortKey: SortKey;
+  sortDirection: SortDirection;
 };
+
+export type SearchParamsRecord = Record<string, string | string[] | undefined>;
 
 type ReadableParams = Pick<URLSearchParams, 'get'>;
 
 const viewSchema = z.enum(VIEWS).catch(DEFAULT_VIEW);
 const mapKpiSchema = z.enum(MAP_KPIS).catch(DEFAULT_MAP_KPI);
+const sortKeySchema = z.enum(SORT_KEYS).catch(DEFAULT_SORT_KEY);
+const sortDirectionSchema = z.enum(SORT_DIRECTIONS).catch(DEFAULT_SORT_DIRECTION);
+
+export function toSearchParams(record: SearchParamsRecord): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(record)) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first !== undefined) {
+      params.set(key, first);
+    }
+  }
+  return params;
+}
 
 function knownId(value: string | null, ids: readonly { id: string }[]): string | null {
   return ids.some((entry) => entry.id === value) ? value : null;
@@ -76,6 +102,8 @@ export function parseUrlState(params: ReadableParams, catalog: UrlCatalog): UrlS
     compare: parseCompare(params.get(URL_PARAM.compare), catalog),
     view: viewSchema.parse(params.get(URL_PARAM.view)),
     mapKpi: mapKpiSchema.parse(params.get(URL_PARAM.mapKpi)),
+    sortKey: sortKeySchema.parse(params.get(URL_PARAM.sortKey)),
+    sortDirection: sortDirectionSchema.parse(params.get(URL_PARAM.sortDirection)),
   };
 }
 
@@ -100,6 +128,12 @@ export function serializeUrlState(state: UrlState, catalog: UrlCatalog): URLSear
   }
   if (state.mapKpi !== DEFAULT_MAP_KPI) {
     params.set(URL_PARAM.mapKpi, state.mapKpi);
+  }
+  if (state.sortKey !== DEFAULT_SORT_KEY) {
+    params.set(URL_PARAM.sortKey, state.sortKey);
+  }
+  if (state.sortDirection !== DEFAULT_SORT_DIRECTION) {
+    params.set(URL_PARAM.sortDirection, state.sortDirection);
   }
   return params;
 }

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseUrlState, serializeUrlState, type UrlCatalog, type UrlState } from './url-state';
+import {
+  parseUrlState,
+  serializeUrlState,
+  toSearchParams,
+  type UrlCatalog,
+  type UrlState,
+} from './url-state';
 
 const LATEST_PERIOD = '2026-05';
 const EARLIER_PERIOD = '2026-03';
@@ -41,6 +47,8 @@ const portfolio: UrlState = {
   compare: [],
   view: 'analyst',
   mapKpi: 'revenue',
+  sortKey: 'revenue',
+  sortDirection: 'desc',
 };
 
 function parse(query: string): UrlState {
@@ -63,6 +71,8 @@ describe('parseUrlState', () => {
       compare: ['it', 'jp'],
       view: 'executive',
       mapKpi: 'growthPct',
+      sortKey: 'revenue',
+      sortDirection: 'desc',
     });
   });
 
@@ -78,8 +88,14 @@ describe('parseUrlState', () => {
     expect(parse('period=2019-01').period).toBe(LATEST_PERIOD);
   });
 
+  it('reads the markets table sort', () => {
+    expect(parse('sort=growth&dir=asc')).toMatchObject({ sortKey: 'growth', sortDirection: 'asc' });
+  });
+
   it('drops unknown ids, duplicates and unknown enum values', () => {
-    expect(parse('region=mars&product=nope&compare=jp,xx,jp,de&view=boss&kpi=units')).toEqual({
+    expect(
+      parse('region=mars&product=nope&compare=jp,xx,jp,de&view=boss&kpi=units&sort=size&dir=up'),
+    ).toEqual({
       ...portfolio,
       compare: ['de', 'jp'],
     });
@@ -92,8 +108,17 @@ describe('serializeUrlState', () => {
   });
 
   it('round-trips a selection through the URL', () => {
-    const state = parse('market=jp&period=2026-04&compare=de&view=executive&kpi=sharePct');
+    const state = parse(
+      'market=jp&period=2026-04&compare=de&view=executive&kpi=sharePct&sort=market&dir=asc',
+    );
     const query = serializeUrlState(state, catalog).toString();
     expect(parse(query)).toEqual(state);
+  });
+});
+
+describe('toSearchParams', () => {
+  it('keeps the first value of a repeated param and skips missing ones', () => {
+    const params = toSearchParams({ market: ['de', 'it'], period: '2026-03', view: undefined });
+    expect(params.toString()).toBe('market=de&period=2026-03');
   });
 });

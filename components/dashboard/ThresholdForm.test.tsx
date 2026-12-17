@@ -111,8 +111,21 @@ describe('ThresholdForm', () => {
     await screen.findByText('Saving…');
     expect(italyStatus()).toBe('On track');
     await act(async () => respond(Response.json({ atRiskPct: 93, offTrackPct: 90 })));
-    await screen.findByText('Saved. Status is updated across the dashboard.');
+    await screen.findByText('Thresholds saved. Status is updated across the dashboard.');
     expect(italyStatus()).toBe('On track');
+  });
+
+  it('shows the save result in a toast that can be dismissed', async () => {
+    const { respond } = deferredSave();
+    renderDashboard();
+
+    submit('93', '90');
+    await act(async () => respond(Response.json({ atRiskPct: 93, offTrackPct: 90 })));
+
+    const message = 'Thresholds saved. Status is updated across the dashboard.';
+    await screen.findByText(message);
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText(message)).toBeNull();
   });
 
   it('rolls the value back and shows the error next to the field when the save fails', async () => {

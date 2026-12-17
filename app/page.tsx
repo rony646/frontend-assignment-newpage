@@ -47,26 +47,22 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   return (
     <UrlStateProvider catalog={catalog}>
       <Suspense>
-        <main className="flex flex-col gap-4 p-7.5">
-          <header className="flex flex-wrap items-center gap-6">
-            <h1 className="text-title">Market Operations</h1>
-            <Breadcrumb />
-          </header>
-          <SelectorBar />
-          <KpiTiles
-            tiles={kpiTiles(dataset, scope, url.period, url.comparison)}
-            currency={meta.currency}
-          />
-          <div className="grid gap-3.5 lg:grid-cols-[1.5fr_1fr]">
-            <ChoroplethPanel
-              rows={marketMapRows(dataset, url.period, url.productId)}
+        <div className="grid items-start gap-3.5 p-7.5 xl:grid-cols-[minmax(0,1fr)_404px]">
+          <main className="flex min-w-0 flex-col gap-4">
+            <header className="flex flex-wrap items-center gap-6">
+              <h1 className="text-title">Market Operations</h1>
+              <Breadcrumb />
+            </header>
+            <SelectorBar />
+            <KpiTiles
+              tiles={kpiTiles(dataset, scope, url.period, url.comparison)}
               currency={meta.currency}
-              scopeLabel={scopeLabel(catalog, url.period, url.productId)}
             />
-            <div className="flex flex-col gap-3.5">
-              <RadarPanel
-                comparison={radarComparison(dataset, url, url.period)}
-                periodLabel={formatPeriod(url.period)}
+            <div className="grid gap-3.5 lg:grid-cols-[1.5fr_1fr]">
+              <ChoroplethPanel
+                rows={marketMapRows(dataset, url.period, url.productId)}
+                currency={meta.currency}
+                scopeLabel={scopeLabel(catalog, url.period, url.productId)}
               />
               <div className="flex flex-col gap-3.5">
                 <RadarPanel

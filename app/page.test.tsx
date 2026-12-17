@@ -2,6 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { ThresholdsProvider } from '@/lib/thresholds/use-thresholds';
+import { LAZY_CHART } from '@/tests/support/lazy';
 import { setQuery } from '@/tests/support/navigation';
 
 import HomePage from './page';
@@ -45,7 +46,9 @@ test('renders the heat map and the markets table for the region in the URL', asy
       {await HomePage({ searchParams: Promise.resolve({ region: 'eu' }) })}
     </ThresholdsProvider>,
   );
-  expect(screen.getByRole('region', { name: 'Attainment by market and month' })).toBeDefined();
+  expect(
+    await screen.findByRole('region', { name: 'Attainment by market and month' }, LAZY_CHART),
+  ).toBeDefined();
   const marketsTable = screen.getByRole('region', { name: 'All markets' });
   expect(within(marketsTable).queryByRole('rowheader', { name: 'Japan' })).toBeNull();
 });
@@ -99,6 +102,6 @@ test('leaves the analyst sections unmounted in executive mode', async () => {
 test('renders every section in analyst mode', async () => {
   await renderView({});
   for (const name of [...SHARED_SECTIONS, ...ANALYST_SECTIONS]) {
-    expect(screen.getByRole('region', { name })).toBeDefined();
+    expect(await screen.findByRole('region', { name }, LAZY_CHART)).toBeDefined();
   }
 });

@@ -3,11 +3,10 @@ import type { FeatureCollection, Geometry } from 'geojson';
 import { feature } from 'topojson-client';
 import rawAtlas from 'world-atlas/countries-110m.json';
 
+import { MAP_SIZE } from '@/lib/geo/map-size';
 import { worldAtlasSchema } from '@/lib/schemas/atlas';
 
 export type CountryFeatures = FeatureCollection<Geometry, { name: string }>;
-
-export const MAP_SIZE = { width: 800, height: 400 } as const;
 
 const EXCLUDED_COUNTRIES = new Set(['Antarctica']);
 

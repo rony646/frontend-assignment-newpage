@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 
 import { ChoroplethPanel } from '@/components/charts/choropleth/ChoroplethPanel';
-import { HeatMap } from '@/components/charts/heat-map/HeatMap';
+import { LazyHeatMap } from '@/components/charts/heat-map/LazyHeatMap';
 import { RadarPanel } from '@/components/charts/radar/RadarPanel';
 import { Breadcrumb } from '@/components/dashboard/Breadcrumb';
 import { ConsoleLayout } from '@/components/dashboard/ConsoleLayout';
@@ -101,7 +101,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           {analyst && (
             <div className="grid gap-3.5 lg:grid-cols-2">
               <PanelBoundary name="Heat map">
-                <HeatMap grid={attainmentGrid(dataset, scope, url.period)} />
+                <LazyHeatMap grid={attainmentGrid(dataset, scope, url.period)} />
               </PanelBoundary>
               <PanelBoundary name="Thresholds">
                 <ThresholdForm />

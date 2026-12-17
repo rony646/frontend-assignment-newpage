@@ -18,8 +18,8 @@ import { formatMonth, formatPeriod } from '@/lib/format/period';
 import { CHART_COLORS, STATUS_TOKENS } from '@/lib/theme/tokens';
 
 import { DRAW_ORDER, SERIES } from './series';
+import { TIME_SERIES_HEIGHT } from './size';
 
-const CHART_HEIGHT = 200;
 const Y_AXIS_WIDTH = 56;
 const TICK_INTERVAL = 2;
 const TICK_FONT_SIZE = 11;
@@ -102,7 +102,7 @@ export function TimeSeriesChart({
   const tick = { fill: CHART_COLORS.faint, fontSize: TICK_FONT_SIZE };
 
   return (
-    <ResponsiveContainer width="100%" height={CHART_HEIGHT} className={SURFACE_FOCUS}>
+    <ResponsiveContainer width="100%" height={TIME_SERIES_HEIGHT} className={SURFACE_FOCUS}>
       <LineChart
         data={[...points]}
         margin={CHART_MARGIN}

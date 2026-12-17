@@ -1,38 +1,18 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useId } from 'react';
-import {
-  Legend,
-  PolarAngleAxis,
-  PolarGrid,
-  PolarRadiusAxis,
-  Radar,
-  RadarChart,
-  ResponsiveContainer,
-  Tooltip,
-} from 'recharts';
 
-import {
-  RADAR_TICK_STEP,
-  radarDomain,
-  type RadarComparison,
-  type RadarSeries,
-  type RadarSeriesKey,
-} from '@/lib/data/radar';
-import { formatPercent } from '@/lib/format/number';
-import { CHART_COLORS } from '@/lib/theme/tokens';
+import { ChartPlaceholder } from '@/components/ui/ChartPlaceholder';
+import type { RadarComparison, RadarSeries } from '@/lib/data/radar';
 
-const CHART_HEIGHT = 260;
-const FILL_OPACITY = 0.12;
-const STROKE_WIDTH = 1.8;
-const COMPARISON_DASH = '5 3';
-const AXIS_FONT_SIZE = 11;
-const RADIUS_AXIS_ANGLE = 54;
+import { percentOrBlank } from './percent';
+import { RADAR_HEIGHT } from './size';
 
-const SERIES_STYLE: Record<RadarSeriesKey, { color: string; dash?: string }> = {
-  scope: { color: CHART_COLORS.accent },
-  comparison: { color: CHART_COLORS.muted, dash: COMPARISON_DASH },
-};
+const AttainmentRadar = dynamic(
+  () => import('./AttainmentRadar').then((module) => module.AttainmentRadar),
+  { ssr: false, loading: () => <ChartPlaceholder height={RADAR_HEIGHT} /> },
+);
 
 type RadarPanelProps = {
   comparison: RadarComparison;
@@ -51,17 +31,11 @@ function omittedNote(omitted: number, shown: string | undefined): string | null 
   return `The radar compares one market at a time. Showing ${shown}; ${omitted} more selected ${markets} left out.`;
 }
 
-function percentOrBlank(value: unknown): string {
-  return typeof value === 'number' ? formatPercent(value) : '';
-}
-
 export function RadarPanel({ comparison, periodLabel }: RadarPanelProps) {
   const headingId = useId();
   const { series, points, omittedComparisons } = comparison;
   const comparedLabel = series.find((entry) => entry.key === 'comparison')?.label;
   const note = omittedNote(omittedComparisons, comparedLabel);
-  const [low, high] = radarDomain(points);
-  const tickCount = (high - low) / RADAR_TICK_STEP + 1;
 
   return (
     <section
@@ -76,38 +50,7 @@ export function RadarPanel({ comparison, periodLabel }: RadarPanelProps) {
       </header>
       {note ? <p className="text-caption text-muted">{note}</p> : null}
       <div className="w-full">
-        <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-          <RadarChart data={points} accessibilityLayer>
-            <PolarGrid stroke={CHART_COLORS.line} />
-            <PolarAngleAxis
-              dataKey="product"
-              tick={{ fill: CHART_COLORS.muted, fontSize: AXIS_FONT_SIZE }}
-            />
-            <PolarRadiusAxis
-              domain={[low, high]}
-              tickCount={tickCount}
-              angle={RADIUS_AXIS_ANGLE}
-              tickFormatter={formatPercent}
-              tick={{ fill: CHART_COLORS.faint, fontSize: AXIS_FONT_SIZE }}
-              axisLine={false}
-            />
-            {series.map((entry) => (
-              <Radar
-                key={entry.key}
-                name={entry.label}
-                dataKey={entry.key}
-                stroke={SERIES_STYLE[entry.key].color}
-                strokeDasharray={SERIES_STYLE[entry.key].dash}
-                strokeWidth={STROKE_WIDTH}
-                fill={SERIES_STYLE[entry.key].color}
-                fillOpacity={FILL_OPACITY}
-                isAnimationActive={false}
-              />
-            ))}
-            <Tooltip formatter={percentOrBlank} />
-            <Legend />
-          </RadarChart>
-        </ResponsiveContainer>
+        <AttainmentRadar series={series} points={points} />
       </div>
       <table className="w-full border-collapse text-label">
         <caption className="sr-only">

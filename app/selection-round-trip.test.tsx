@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { ThresholdsProvider } from '@/lib/thresholds/use-thresholds';
+import { LAZY_CHART } from '@/tests/support/lazy';
 import { navigation, setQuery } from '@/tests/support/navigation';
 
 import { POST } from './api/chat/route';
@@ -56,7 +57,7 @@ test('drills from the map, asks about that market, then follows a citation back 
   const bodies = streamFromRoute();
   const { rerender } = render(await page(''));
 
-  fireEvent.click(screen.getByRole('button', { name: /^Germany: attainment/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Germany: attainment/ }, LAZY_CHART));
   rerender(await page(lastPushedQuery()));
   expect(within(rail()).getByText('Reading: Germany · May 2026')).toBeDefined();
 

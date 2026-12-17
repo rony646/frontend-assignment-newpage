@@ -1,15 +1,15 @@
 'use client';
 
-import { useEffect, useId, useMemo } from 'react';
+import dynamic from 'next/dynamic';
+import { useId } from 'react';
 
+import { ChartPlaceholder } from '@/components/ui/ChartPlaceholder';
 import { summarizeAttainment, type MarketMapRow } from '@/lib/data/map';
 import { formatPercent } from '@/lib/format/number';
-import { countryNames } from '@/lib/geo/atlas';
-import { matchMarkets } from '@/lib/geo/match';
+import { MAP_SIZE } from '@/lib/geo/map-size';
 import { useUrlState } from '@/lib/url/use-url-state';
 
 import { AttainmentLegend } from './AttainmentLegend';
-import { ChoroplethMap } from './ChoroplethMap';
 import { MarketAttainmentTable } from './MarketAttainmentTable';
 
 type ChoroplethPanelProps = {
@@ -18,7 +18,12 @@ type ChoroplethPanelProps = {
   scopeLabel: string;
 };
 
-const SHOW_DEV_WARNINGS = process.env.NODE_ENV !== 'production';
+const MAP_ASPECT_RATIO = `${MAP_SIZE.width} / ${MAP_SIZE.height}`;
+
+const ChoroplethMap = dynamic(
+  () => import('./ChoroplethMap').then((module) => module.ChoroplethMap),
+  { ssr: false, loading: () => <ChartPlaceholder aspectRatio={MAP_ASPECT_RATIO} /> },
+);
 
 function mapSummary(rows: readonly MarketMapRow[], scopeLabel: string): string {
   const summary = summarizeAttainment(rows);
@@ -34,15 +39,6 @@ export function ChoroplethPanel({ rows, currency, scopeLabel }: ChoroplethPanelP
   const headingId = useId();
   const summaryId = useId();
 
-  const { marketByCountry, unmatched } = useMemo(() => matchMarkets(countryNames, rows), [rows]);
-  const unmatchedNames = unmatched.map((row) => row.name).join(', ');
-
-  useEffect(() => {
-    if (SHOW_DEV_WARNINGS && unmatchedNames) {
-      console.warn(`Markets missing from the map atlas: ${unmatchedNames}`);
-    }
-  }, [unmatchedNames]);
-
   return (
     <section
       aria-labelledby={headingId}
@@ -54,19 +50,11 @@ export function ChoroplethPanel({ rows, currency, scopeLabel }: ChoroplethPanelP
         </h2>
         <AttainmentLegend />
       </header>
-      {SHOW_DEV_WARNINGS && unmatchedNames ? (
-        <p
-          role="alert"
-          className="rounded-small border border-off-track px-3 py-2 text-label text-off-track"
-        >
-          Not on the map, no atlas country matches: {unmatchedNames}
-        </p>
-      ) : null}
       <p id={summaryId} className="sr-only">
         {mapSummary(rows, scopeLabel)}
       </p>
       <ChoroplethMap
-        rowByCountry={marketByCountry}
+        rows={rows}
         selectedMarketId={url.marketId}
         onSelect={url.selectMarket}
         labelledBy={headingId}

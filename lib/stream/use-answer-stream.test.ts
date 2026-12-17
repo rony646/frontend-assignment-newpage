@@ -59,6 +59,27 @@ describe('useAnswerStream', () => {
     expect(result.current.errorMessage).toBeNull();
   });
 
+  it('sends a stream summary to the vitals endpoint when the user stops', async () => {
+    stubOpenStream([tokenChunk('Germany '), tokenChunk('dipped')]);
+    const beacon = vi.fn<Navigator['sendBeacon']>(() => true);
+    vi.stubGlobal('navigator', { ...navigator, sendBeacon: beacon });
+    const { result } = renderHook(() => useAnswerStream());
+
+    act(() => result.current.ask(requestFor('Why did Germany dip?')));
+    await waitFor(() => expect(result.current.text).toBe('Germany dipped'));
+    act(() => result.current.stop());
+
+    expect(beacon).toHaveBeenCalledTimes(1);
+    const [endpoint, data] = beacon.mock.calls[0] ?? [];
+    expect(endpoint).toBe('/api/vitals');
+    expect(data instanceof Blob ? JSON.parse(await data.text()) : null).toMatchObject({
+      type: 'stream',
+      outcome: 'stopped',
+      tokenCount: 2,
+      timeToFirstTokenMs: expect.any(Number),
+    });
+  });
+
   it('aborts the previous request when a new question is asked', async () => {
     const signals = stubOpenStream([tokenChunk('First')]);
     const { result } = renderHook(() => useAnswerStream());

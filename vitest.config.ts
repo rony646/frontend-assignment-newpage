@@ -12,6 +12,7 @@ export default defineConfig({
     isolate: false,
     testTimeout: TEST_TIMEOUT_MS,
     maxWorkers: MAX_WORKERS,
+    setupFiles: ['tests/support/setup.ts'],
     include: ['**/*.test.{ts,tsx}'],
     exclude: ['node_modules/**', '.next/**', 'tests/e2e/**'],
   },

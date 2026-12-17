@@ -115,7 +115,7 @@ For the code I used Claude Code with several cloud workstreams running at once, 
 
 1. An error boundary per panel. A render error in one chart takes the page down today.
 2. `web-vitals` and error tracking wired up. Neither is in here.
-3. A lighter chart library. Every chart and the map atlas now load after the page, which took the home page's first load from 410 KB to 224 KB of compressed JavaScript (local production build in Chrome, 10 chunks instead of 8). Recharts is still the largest deferred chunk at 100 KB.
+3. A lighter chart library. Every chart and the map atlas now load after the page, which took the home page's first load from 413 KB to 226 KB of compressed JavaScript on the Vercel deploy (10 chunks instead of 8, summed from the chunk requests in Chrome). Recharts is still the largest deferred chunk at 100 KB.
 4. Contrast measured properly and axe in CI.
 5. Narrow screens. The layout is built for 1440 and the rail collapses, but I did not design the phone case and would rather say that than ship a guess.
 6. Make the assistant answer from the scope on screen instead of matching a keyword, still from fixtures with no model.

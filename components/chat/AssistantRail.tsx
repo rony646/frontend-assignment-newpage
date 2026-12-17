@@ -1,9 +1,10 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 
 import { resolveCitations } from '@/lib/data/citations';
 import { SUGGESTED_QUESTIONS } from '@/lib/data/suggested-questions';
+import type { AnswerState } from '@/lib/stream/answer-reducer';
 import { useAnswerStream } from '@/lib/stream/use-answer-stream';
 import { useUrlCatalog, useUrlState } from '@/lib/url/use-url-state';
 
@@ -17,10 +18,16 @@ type AssistantRailProps = {
 
 const SUGGESTIONS = SUGGESTED_QUESTIONS.map((suggestion) => suggestion.question);
 
+function showsEvidence(answer: AnswerState): boolean {
+  return answer.status === 'done' && answer.kind !== 'abstain';
+}
+
 export function AssistantRail({ scopeLabel }: AssistantRailProps) {
   const headingId = useId();
   const answer = useAnswerStream();
   const [question, setQuestion] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
   const streaming = answer.status === 'streaming';
   const catalog = useUrlCatalog();
   const { openScope } = useUrlState();
@@ -32,6 +39,15 @@ export function AssistantRail({ scopeLabel }: AssistantRailProps) {
   function ask(next: string) {
     setQuestion(next);
     answer.ask(next);
+  }
+
+  function retry() {
+    if (question) ask(question);
+  }
+
+  function editQuestion() {
+    setDraft(question ?? '');
+    inputRef.current?.focus();
   }
 
   return (
@@ -61,17 +77,29 @@ export function AssistantRail({ scopeLabel }: AssistantRailProps) {
         {answer.status === 'idle' ? null : (
           <AnswerCard
             status={answer.status}
+            kind={answer.kind}
             text={answer.text}
             confidence={answer.confidence}
             citations={citations}
+            errorMessage={answer.errorMessage}
+            onRetry={retry}
+            onEdit={editQuestion}
           >
-            {answer.status === 'done' ? (
+            {showsEvidence(answer) ? (
               <EvidenceBlock citations={citations} onOpen={openScope} />
             ) : null}
           </AnswerCard>
         )}
       </div>
-      <Composer streaming={streaming} suggestions={SUGGESTIONS} onAsk={ask} onStop={answer.stop} />
+      <Composer
+        streaming={streaming}
+        draft={draft}
+        onDraftChange={setDraft}
+        inputRef={inputRef}
+        suggestions={SUGGESTIONS}
+        onAsk={ask}
+        onStop={answer.stop}
+      />
       <p className="px-3.5 pb-3 text-center text-caption text-faint">
         Answers are generated from the dataset and can be wrong. Check them against the panels.
       </p>

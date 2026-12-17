@@ -14,7 +14,7 @@ const STATUS_TEXT_CLASSES: Record<Status, string> = {
 
 const SHAPE_SIZE_PX = 10;
 
-function ShapeMark({ shape }: { shape: StatusShape }) {
+export function ShapeMark({ shape }: { shape: StatusShape }) {
   return (
     <svg
       viewBox="0 0 10 10"

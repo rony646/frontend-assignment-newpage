@@ -2,6 +2,8 @@
 
 A streaming assistant and a dashboard over the market dataset from the starter pack.
 
+Live: https://frontend-assignment-newpage.vercel.app
+
 > Draft. TODO sections get written as the code lands.
 
 ## Setup

@@ -1,9 +1,10 @@
 'use client';
 
-import { useActionState, useEffect, useId, useRef } from 'react';
+import { useActionState, useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { TextInput } from '@/components/ui/TextInput';
+import { Toast, type ToastMessage } from '@/components/ui/Toast';
 import { formatPercent } from '@/lib/format/number';
 import { THRESHOLD_BOUNDS, type Thresholds } from '@/lib/schemas/thresholds';
 import { saveThresholds } from '@/lib/thresholds/save-thresholds';
@@ -37,14 +38,19 @@ const FIELD_COPY: Record<ThresholdField, { label: string; hint: string }> = {
   },
 };
 
-const OUTCOME_MESSAGE: Record<Outcome, string> = {
-  idle: '',
-  invalid: 'Fix the highlighted field to save.',
-  saved: 'Saved. Status is updated across the dashboard.',
-  failed: 'Save failed. The thresholds were rolled back.',
+const INVALID_MESSAGE = 'Fix the highlighted field to save.';
+
+const OUTCOME_TOAST: Partial<Record<Outcome, ToastMessage>> = {
+  saved: { message: 'Thresholds saved. Status is updated across the dashboard.', tone: 'success' },
+  failed: { message: 'Save failed. The thresholds were rolled back.', tone: 'error' },
 };
 
 const SAVING_MESSAGE = 'Saving…';
+
+function inlineMessage(pending: boolean, outcome: Outcome): string {
+  if (pending) return SAVING_MESSAGE;
+  return outcome === 'invalid' ? INVALID_MESSAGE : '';
+}
 
 function rollbackErrors(next: Thresholds, saved: Thresholds): FieldErrors {
   return Object.fromEntries(
@@ -80,6 +86,10 @@ export function ThresholdForm() {
     },
     { draft: toDraft(saved), errors: {}, outcome: 'idle' },
   );
+
+  const [dismissed, setDismissed] = useState<FormState | null>(null);
+  const dismiss = useCallback(() => setDismissed(state), [state]);
+  const toast = pending || state === dismissed ? null : (OUTCOME_TOAST[state.outcome] ?? null);
 
   useEffect(() => {
     const firstInvalid = THRESHOLD_FIELDS.find((field) => state.errors[field]);
@@ -118,13 +128,14 @@ export function ThresholdForm() {
             Save
           </Button>
           <p role="status" className="text-caption text-muted">
-            {pending ? SAVING_MESSAGE : OUTCOME_MESSAGE[state.outcome]}
+            {inlineMessage(pending, state.outcome)}
           </p>
         </div>
       </form>
       <p className="text-caption text-faint">
         Thresholds are authoritative settings, not assistant suggestions.
       </p>
+      <Toast toast={toast} onDismiss={dismiss} />
     </section>
   );
 }

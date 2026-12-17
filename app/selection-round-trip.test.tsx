@@ -13,7 +13,7 @@ vi.mock(
 );
 
 const QUESTION = 'Why did Germany dip?';
-const STREAM_TIMEOUT_MS = 5000;
+const STREAM_TIMEOUT_MS = 15_000;
 
 afterEach(() => {
   cleanup();

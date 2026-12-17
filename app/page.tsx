@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 
 import { ChoroplethPanel } from '@/components/charts/choropleth/ChoroplethPanel';
 import { HeatMap } from '@/components/charts/heat-map/HeatMap';
+import { RadarPanel } from '@/components/charts/radar/RadarPanel';
 import { Breadcrumb } from '@/components/dashboard/Breadcrumb';
 import { MarketsTable } from '@/components/dashboard/MarketsTable';
 import { SelectorBar } from '@/components/dashboard/SelectorBar';
@@ -9,6 +10,7 @@ import { dataset } from '@/lib/data/dataset';
 import { attainmentGrid } from '@/lib/data/heat-map';
 import { marketMapRows } from '@/lib/data/map';
 import { marketRows } from '@/lib/data/markets-table';
+import { radarComparison } from '@/lib/data/radar';
 import { formatPeriod } from '@/lib/format/period';
 import { UrlStateProvider } from '@/lib/url/use-url-state';
 import {
@@ -43,11 +45,19 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             <Breadcrumb />
           </header>
           <SelectorBar />
-          <ChoroplethPanel
-            rows={marketMapRows(dataset, url.period, url.productId)}
-            currency={meta.currency}
-            scopeLabel={scopeLabel(catalog, url.period, url.productId)}
-          />
+          <div className="grid gap-3.5 lg:grid-cols-[1.5fr_1fr]">
+            <ChoroplethPanel
+              rows={marketMapRows(dataset, url.period, url.productId)}
+              currency={meta.currency}
+              scopeLabel={scopeLabel(catalog, url.period, url.productId)}
+            />
+            <div className="flex flex-col gap-3.5">
+              <RadarPanel
+                comparison={radarComparison(dataset, url, url.period)}
+                periodLabel={formatPeriod(url.period)}
+              />
+            </div>
+          </div>
           <div className="grid gap-3.5 lg:grid-cols-2">
             <HeatMap grid={attainmentGrid(dataset, scope, url.period)} />
             <MarketsTable

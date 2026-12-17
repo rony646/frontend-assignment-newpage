@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Market Operations — analyst dashboard and assistant mock</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#F7F7F5;color:#1C1C1A;font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.mo{width:1440px;margin:0 auto;padding:24px 30px 34px}
+.card{background:#FFF;border:1px solid #E7E6E1;border-radius:14px;box-shadow:0 1px 2px rgba(28,28,26,.04)}
+header{display:flex;align-items:center;gap:18px;margin-bottom:14px}
+.brand{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.crumb{display:flex;align-items:center;gap:7px;color:#75756E;font-size:13px}
+.crumb b{color:#1C1C1A;font-weight:500}
+.crumb i{color:#C9C8C2;font-style:normal}
+.seg{margin-left:auto;display:flex;background:#EDECE8;border-radius:10px;padding:3px}
+.seg button{border:0;background:none;font:inherit;font-size:13px;color:#75756E;padding:6px 15px;border-radius:8px;cursor:pointer}
+.seg button.on{background:#FFF;color:#1C1C1A;font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.07)}
+.bar{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.pick{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;background:#FFF;border:1px solid #E7E6E1;border-radius:10px;padding:7px 11px;cursor:pointer}
+.pick s{color:#9A9A93;text-decoration:none;font-size:11.5px}
+.pick b{font-weight:500}
+.pick em{font-style:normal;color:#C9C8C2;margin-left:1px}
+.pick.acc{border-color:#C9CEF2;background:#F6F6FE}
+.chipx{display:inline-flex;align-items:center;gap:6px;font-size:12px;background:#F6F6FE;border:1px solid #C9CEF2;color:#3B49AD;border-radius:999px;padding:5px 10px}
+.clear{font-size:12px;color:#75756E;background:none;border:0;cursor:pointer;margin-left:2px}
+.cols{display:grid;grid-template-columns:1fr 404px;gap:14px;align-items:start}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.kpi{padding:14px 16px 12px}
+.lbl{font-size:11.5px;color:#75756E}
+.val{font-size:23px;font-weight:600;letter-spacing:-.02em;margin-top:4px}
+.sub{font-size:11px;color:#9A9A93}
+.grid{display:grid;gap:14px;margin-bottom:14px;align-items:stretch}
+.panel{padding:16px 18px}
+.ph{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ph h2{font-size:13px;font-weight:600}
+.tools{margin-left:auto;display:flex;gap:7px;align-items:center}
+.sel{font:inherit;font-size:11.5px;color:#4A4A45;background:#F4F3EF;border:1px solid #E7E6E1;border-radius:8px;padding:5px 9px}
+.tbtn{font:inherit;font-size:11.5px;color:#75756E;background:#FFF;border:1px solid #E7E6E1;border-radius:8px;padding:5px 10px;cursor:pointer}
+.legend{display:flex;align-items:center;gap:9px;font-size:11px;color:#75756E;margin-top:8px}
+.scale{display:flex;height:7px;border-radius:4px;overflow:hidden;width:150px}
+.scale i{flex:1}
+.stat{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#1C1C1A}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.sq{width:8px;height:8px;border-radius:2px;flex:none}
+.tri{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid #B57A17;flex:none}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-weight:500;color:#75756E;font-size:11.5px;padding:7px 9px;border-bottom:1px solid #E7E6E1;white-space:nowrap}
+td{padding:7px 9px;border-bottom:1px solid #F2F1ED;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+.num{text-align:right}
+tr.on td{background:#F6F6FE}
+.hm td{padding:2px;border:0}
+.hm th{padding:3px 4px;font-size:10px;border:0;color:#9A9A93}
+.hm th.row{text-align:left;font-weight:400;color:#1C1C1A;font-size:11px;padding-right:8px}
+.cell{width:24px;height:19px;border-radius:4px;display:block}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11.5px;color:#75756E;margin-bottom:5px}
+.field input{width:100%;font:inherit;font-size:13px;padding:8px 10px;border:1px solid #E7E6E1;border-radius:10px;background:#FCFCFB;color:#1C1C1A}
+.field.err input{border-color:#C04A3B;background:#FEF8F7}
+.msg{font-size:11px;color:#C04A3B;margin-top:5px}
+.actions{display:flex;gap:9px;margin-top:14px}
+.btn{font:inherit;font-size:13px;padding:8px 15px;border-radius:10px;border:1px solid #E7E6E1;background:#FFF;color:#1C1C1A;cursor:pointer}
+.btn.pri{background:#4B5BD6;border-color:#4B5BD6;color:#FFF;font-weight:500}
+.note{font-size:11px;color:#9A9A93;margin-top:12px;padding-top:10px;border-top:1px solid #F2F1ED}
+.asst{display:flex;flex-direction:column;height:1180px}
+.ahead{display:flex;align-items:center;gap:9px;padding:14px 16px;border-bottom:1px solid #F2F1ED}
+.ahead h2{font-size:13px;font-weight:600}
+.aitag{font-size:10px;font-weight:600;letter-spacing:.04em;color:#3B49AD;background:#F0F1FD;border:1px solid #C9CEF2;border-radius:5px;padding:2px 6px}
+.scope{margin-left:auto;font-size:11px;color:#9A9A93}
+.thread{flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:14px}
+.you{align-self:flex-end;max-width:86%;background:#EFEEEA;border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:13px}
+.ans{border:1px solid #C9CEF2;border-left:3px solid #4B5BD6;background:#FBFBFF;border-radius:4px 12px 12px 4px;padding:12px 13px}
+.ans .meta{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ans .meta .who{font-size:11px;font-weight:600;color:#3B49AD}
+.conf{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;border-radius:999px;padding:2px 8px;border:1px solid}
+.conf.hi{color:#0E8A6B;border-color:#A9D6C6;background:#F2FAF7}
+.conf.lo{color:#8A4A40;border-color:#E3B6AE;background:#FDF5F3}
+.ans p{font-size:13px;line-height:1.62}
+.cite{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;background:#FFF;border:1px solid #D9D8D2;border-radius:6px;padding:1px 5px;margin:0 1px;color:#4A4A45;vertical-align:1px;cursor:pointer}
+.cite b{font-weight:600;color:#1C1C1A}
+.caret{display:inline-block;width:2px;height:14px;background:#4B5BD6;vertical-align:-2px;margin-left:2px}
+.gen{display:flex;align-items:center;gap:7px;font-size:11px;color:#75756E;margin-top:10px}
+.gen .pulse{width:7px;height:7px;border-radius:50%;background:#4B5BD6}
+.ev{margin-top:11px;padding-top:10px;border-top:1px dashed #DEDDFA}
+.ev h4{font-size:10.5px;color:#75756E;font-weight:500;margin-bottom:7px;letter-spacing:.02em}
+.evrow{display:flex;align-items:center;gap:8px;font-size:11.5px;padding:4px 0}
+.evrow .k{color:#75756E;min-width:96px}
+.evrow .v{font-weight:500}
+.evrow .go{margin-left:auto;font-size:10.5px;color:#3B49AD}
+.absn{border:1px solid #E7E6E1;border-left:3px solid #B57A17;background:#FFF;border-radius:4px 12px 12px 4px;padding:12px 13px}
+.composer{border-top:1px solid #F2F1ED;padding:12px 14px}
+.sug{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.sug span{font-size:11px;color:#4A4A45;background:#F4F3EF;border:1px solid #E7E6E1;border-radius:999px;padding:4px 9px}
+.inp{display:flex;gap:8px;align-items:center}
+.inp input{flex:1;font:inherit;font-size:13px;padding:9px 11px;border:1px solid #E7E6E1;border-radius:10px;background:#FCFCFB}
+.stop{font:inherit;font-size:12.5px;padding:9px 13px;border-radius:10px;border:1px solid #C9CEF2;background:#F0F1FD;color:#3B49AD;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.stop i{width:8px;height:8px;background:#3B49AD;border-radius:2px;display:block}
+.foot{font-size:10.5px;color:#9A9A93;margin-top:9px;text-align:center}
+</style>
+</head>
+<body>
+<div class="mo">
+<header>
+  <div class="brand">Market Operations</div>
+  <nav class="crumb"><b>Portfolio</b><i>/</i><b>Europe</b><i>/</i><b>Germany</b></nav>
+  <div class="seg"><button>Executive</button><button class="on">Analyst</button></div>
+</header>
+<div class="bar">
+  <span class="pick"><s>Region</s><b>Europe</b><em>&#9662;</em></span>
+  <span class="pick acc"><s>Market</s><b>Germany</b><em>&#9662;</em></span>
+  <span class="pick"><s>Product</s><b>All 5</b><em>&#9662;</em></span>
+  <span class="pick"><s>Period</s><b>May 2026</b><em>&#9662;</em></span>
+  <span class="pick"><s>Compare</s><b>Italy, Brazil</b><em>&#9662;</em></span>
+  <span class="chipx">Attainment &lt; 95% <b style="opacity:.5">&times;</b></span>
+  <button class="clear">Clear all</button>
+  <span style="margin-left:auto;font-size:11px;color:#9A9A93">/?region=eu&amp;market=de&amp;period=2026-05&amp;view=analyst</span>
+</div>
+<div class="cols">
+<div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card panel" style="margin-bottom:14px">
+    <div class="ph"><h2>Markets by forecast attainment</h2><div class="tools"><span class="sel">Colour by: Forecast attainment &#9662;</span><button class="tbtn">View as table</button></div></div>
+    <svg id="map" width="930" height="360"></svg>
+    <div class="legend"><span>88%</span><span class="scale"><i style="background:#C04A3B"></i><i style="background:#DD8C6E"></i><i style="background:#EFD9A8"></i><i style="background:#9CC9B4"></i><i style="background:#0E8A6B"></i></span><span>108%</span><span class="stat" style="margin-left:12px;color:#75756E"><i class="sq" style="background:#EDECE7"></i>not in portfolio</span></div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card panel">
+      <div class="ph"><h2>Germany, Italy and Brazil</h2><div class="tools"><span class="sel">5 KPIs &#9662;</span><button class="tbtn">View as table</button></div></div>
+      <svg id="radar" width="440" height="235"></svg>
+    </div>
+    <div class="card panel">
+      <div class="ph"><h2>Germany over time</h2><div class="tools"><span class="sel">24 months &#9662;</span><button class="tbtn">View as table</button></div></div>
+      <svg id="line" width="440" height="175"></svg>
+      <div class="legend" style="gap:14px"><span class="stat"><i class="dot" style="background:#4B5BD6"></i>Actual</span><span class="stat"><i class="dot" style="background:#B9B8B1"></i>Forecast</span><span class="stat"><i class="dot" style="background:#DCDBD5"></i>Prior year</span></div>
+    </div>
+  </div>
+  <div class="grid" style="grid-template-columns:1.25fr 1fr">
+    <div class="card panel">
+      <div class="ph"><h2>Attainment by market and month</h2><div class="tools"><span class="sel">Last 12 &#9662;</span><button class="tbtn">View as table</button></div></div>
+      <table class="hm" id="hm"></table>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card panel">
+        <div class="ph"><h2>All markets</h2><div class="tools"><span class="sel">Sorted by revenue &#9662;</span></div></div>
+        <table id="tbl"></table>
+      </div>
+      <div class="card panel">
+        <div class="ph"><h2>Alert thresholds</h2></div>
+        <div class="field"><label for="g">Growth below %</label><input id="g" value="0"></div>
+        <div class="field err"><label for="a">Attainment below %</label><input id="a" value="112"><div class="msg">&#9651; Must be between 0 and 100.</div></div>
+        <div class="actions"><button class="btn pri">Save</button><button class="btn">Cancel</button></div>
+        <div class="note">Thresholds are authoritative settings, not assistant suggestions.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="card asst">
+  <div class="ahead"><h2>Assistant</h2><span class="aitag">AI</span><span class="scope">Reading: Germany &middot; May 2026</span></div>
+  <div class="thread">
+    <div class="you">Why did Germany's revenue dip in March 2026?</div>
+    <div class="ans">
+      <div class="meta"><span class="who">Generated answer</span><span class="conf hi">&#9679; High confidence</span></div>
+      <p>Germany fell to <span class="cite"><b>1.2M</b> DE &middot; 2026-03</span> in March 2026, a 27% drop from February, against a forecast of <span class="cite"><b>1.3M</b> DE &middot; 2026-03</span>. The dataset flags this period as an anomaly of type <span class="cite"><b>dip</b> DE &middot; anomaly</span>. Attainment stayed near 92%, so the<span class="caret"></span></p>
+      <div class="gen"><span class="pulse"></span>Generating&hellip; 32 of ~60 words</div>
+      <div class="ev">
+        <h4>EVIDENCE &middot; 3 SOURCES</h4>
+        <div class="evrow"><span class="k">Market</span><span class="v">Germany (de)</span><span class="go">Open &rarr;</span></div>
+        <div class="evrow"><span class="k">Period</span><span class="v">2026-03</span><span class="go">Open &rarr;</span></div>
+        <div class="evrow"><span class="k">Products</span><span class="v">All 5</span><span class="go">Open &rarr;</span></div>
+      </div>
+    </div>
+    <div class="you">Will Germany recover in 2027?</div>
+    <div class="absn">
+      <div class="meta"><span class="who" style="color:#8A6212">Cannot answer</span><span class="conf lo">&#9651; Low confidence</span></div>
+      <p style="color:#4A4A45">The dataset ends at May 2026 and carries no forecast beyond that horizon. I won't estimate 2027 from it.</p>
+      <div class="ev" style="border-top-color:#EDE4D2"><h4>NO SOURCES CITED</h4><div class="evrow" style="color:#9A9A93">Nothing in the data supports an answer.</div></div>
+    </div>
+  </div>
+  <div class="composer">
+    <div class="sug"><span>Which markets are at risk?</span><span>Compare APAC and Europe</span><span>What drives the forecast miss?</span></div>
+    <div class="inp"><input placeholder="Ask about the portfolio&hellip;" disabled><button class="stop"><i></i>Stop</button></div>
+    <div class="foot">Answers are generated from the dataset. Figures link to their source rows.</div>
+  </div>
+</div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script>
+const M=[["China","APAC",3776883,18.2,37.2,106.0,"on"],["United States","North America",2949130,10.0,8.8,100.5,"on"],["Japan","APAC",2909297,9.7,26.1,104.0,"on"],["United Kingdom","Europe",2068012,8.8,14.0,94.3,"risk"],["India","APAC",1885146,7.0,26.6,103.1,"on"],["Germany","Europe",1676586,-9.7,8.9,92.0,"off"],["France","Europe",1607657,11.6,25.7,96.4,"risk"],["Canada","North America",1430859,10.7,28.3,102.1,"on"],["Brazil","LATAM",1115100,2.0,15.0,96.0,"risk"],["Italy","Europe",940564,0.3,28.9,93.0,"risk"],["Australia","APAC",920230,2.4,9.4,101.8,"on"],["Mexico","LATAM",806396,3.3,18.9,101.0,"on"],["Spain","Europe",764563,-4.6,18.1,104.5,"off"]];
+const HP=["2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05"];
+const HM={China:[104.6,107.2,105.5,105.9,105.1,105.8,105.7,105.7,105.7,106,105.2,106.6],"United States":[100.4,101,100.7,99.4,100,100.5,100.6,101,100.4,101.7,100.8,100.6],Japan:[104,104.4,104.6,104.5,103.7,103.4,103.4,103.4,104.1,103.8,104.3,104.2],"United Kingdom":[93.7,94.2,94.1,94.8,93.6,94.1,93.9,94.6,93.1,94,94.3,94.6],India:[103.3,103.5,102.6,104,102.4,103,103.7,103.4,101.9,103.2,102.8,104.2],Germany:[91.6,92.3,91.6,91.1,92.3,91.8,92.7,92.6,91.1,92.2,92.2,92.2],France:[97.5,97.3,96.3,97.2,96.2,96.4,96.5,95.3,97,96.5,97,96.7],Canada:[102.3,101.7,102.9,101.6,101.8,102,102.4,101.6,101.6,102.9,101.5,101.8],Brazil:[95.8,95.6,95,96.6,94.9,96.2,97.1,95.4,96.4,95.7,95.1,95.5],Italy:[92,92.4,93.3,92.9,93,93.3,92.3,93.6,92.7,92.8,92.1,93.8],Australia:[101.9,102.1,101.9,100.8,102.2,101.3,102.7,102.3,102.2,102.4,102.7,101.5],Mexico:[101.7,101.1,101.5,102,101,100.8,100.4,100.8,100.5,100.8,101.3,101.6],Spain:[103.8,103.8,104.4,104.2,104.7,104.1,104.7,104.6,104.5,104.8,105.3,104.7]};
+const DE=[[1914010,2088787,1956625],[1999930,2167346,1992713],[2074059,2264125,2087070],[2024639,2221322,2078371],[1967231,2132078,2102735],[1944465,2117386,1981259],[1869549,2016786,1889172],[1727009,1864685,1800708],[1664879,1828243,1797459],[1211930,1314025,1757641],[1657974,1797590,1793376],[1676586,1817644,1857237]];
+const PF=[22518766,23510662,24364865,24659851,24596712,24132933,23156232,22307100,21765620,21202272,22085346,22850419];
+const fmtM=v=>(v/1e6).toFixed(1)+"M";
+const col=d3.scaleLinear().domain([88,94,100,104,108]).range(["#C04A3B","#DD8C6E","#EFD9A8","#9CC9B4","#0E8A6B"]).clamp(true);
+const STAT={on:["On track","#0E8A6B"],risk:["At risk","#B57A17"],off:["Off track","#C04A3B"]};
+function spark(v,w,h,c){const x=d3.scaleLinear().domain([0,v.length-1]).range([1,w-1]),y=d3.scaleLinear().domain(d3.extent(v)).range([h-3,3]);const l=d3.line().x((d,i)=>x(i)).y(d=>y(d)).curve(d3.curveMonotoneX);return `<svg width="${w}" height="${h}" style="display:block;margin-top:8px"><path d="${l(v)}" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/></svg>`}
+document.getElementById("kpis").innerHTML=[
+ ["Portfolio revenue","22.9M","USD, May 2026",spark(PF,150,26,"#4B5BD6")],
+ ["Growth","+7.3%","year on year",spark([5.1,5.4,6,6.4,6.8,7.1,7.4,7.6,7.2,6.9,7.1,7.3],150,26,"#0E8A6B")],
+ ["Forecast attainment","100.4%","actual vs forecast",spark([100.2,100.3,100.1,100,99.6,99.9,100.1,100,99.8,100.4,100.1,100.4],150,26,"#0E8A6B")],
+ ["Needing attention","6 of 13","4 at risk, 2 off track","<div style='display:flex;gap:3px;margin-top:12px'>"+M.map(m=>`<i style="width:11px;height:11px;border-radius:3px;background:${m[6]=='on'?'#CFE8DE':m[6]=='risk'?'#F0DCB4':'#EFC4BD'}"></i>`).join("")+"</div>"]
+].map(k=>`<div class="card kpi"><div class="lbl">${k[0]}</div><div class="val">${k[1]}</div><div class="sub">${k[2]}</div>${k[3]}</div>`).join("");
+const ALIAS={"United States of America":"United States"};
+fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json").then(r=>r.json()).then(topo=>{
+  let f=topojson.feature(topo,topo.objects.countries);f.features=f.features.filter(d=>d.properties.name!=="Antarctica");
+  const svg=d3.select("#map"),proj=d3.geoNaturalEarth1().fitSize([930,360],f),path=d3.geoPath(proj),by={};M.forEach(m=>by[m[0]]=m);
+  svg.append("g").selectAll("path").data(f.features).join("path").attr("d",path).attr("fill",d=>{const n=ALIAS[d.properties.name]||d.properties.name;return by[n]?col(by[n][5]):"#EDECE7"}).attr("stroke","#FFF").attr("stroke-width",.6);
+  const de=f.features.find(d=>d.properties.name==="Germany");
+  if(de){const c=path.centroid(de);svg.append("circle").attr("cx",c[0]).attr("cy",c[1]).attr("r",12).attr("fill","none").attr("stroke","#4B5BD6").attr("stroke-width",2);svg.append("text").attr("x",c[0]+17).attr("y",c[1]-13).attr("font-size",11.5).attr("fill","#1C1C1A").attr("font-weight",600).text("Germany 92.0%")}
+});
+(function(){const cx=150,cy=106,r=84,ax=["Revenue","Growth","Share","Attainment","Units"];
+ const D=[["Germany",[.52,.06,.29,.23,.48],"#C04A3B"],["Italy",[.29,.40,.92,.34,.32],"#B57A17"],["Brazil",[.35,.46,.48,.60,.38],"#4B5BD6"]];
+ const pt=(v,i)=>{const a=-Math.PI/2+i*2*Math.PI/5;return [cx+r*v*Math.cos(a),cy+r*v*Math.sin(a)]};
+ let s="";for(let k=1;k<=4;k++)s+=`<polygon points="${ax.map((_,i)=>pt(k/4,i).join(",")).join(" ")}" fill="none" stroke="#EEEDE8"/>`;
+ ax.forEach((t,i)=>{const p=pt(1,i),l=pt(1.2,i);s+=`<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="#EEEDE8"/><text x="${l[0]}" y="${l[1]+4}" font-size="10" fill="#75756E" text-anchor="middle">${t}</text>`});
+ D.forEach(d=>{s+=`<polygon points="${d[1].map((v,i)=>pt(v,i).join(",")).join(" ")}" fill="${d[2]}" fill-opacity=".10" stroke="${d[2]}" stroke-width="1.7"/>`});
+ s+=D.map((d,i)=>`<circle cx="318" cy="${82+i*21}" r="4" fill="${d[2]}"/><text x="330" y="${86+i*21}" font-size="11.5" fill="#1C1C1A">${d[0]}</text>`).join("");
+ document.getElementById("radar").innerHTML=s})();
+(function(){const w=440,h=175,x=d3.scaleLinear().domain([0,11]).range([4,w-8]),y=d3.scaleLinear().domain([1150000,2350000]).range([h-26,8]);
+ const ln=j=>d3.line().x((d,i)=>x(i)).y(d=>y(d[j])).curve(d3.curveMonotoneX)(DE);
+ let s="";[[2,"#DCDBD5",1.4],[1,"#B9B8B1",1.4],[0,"#4B5BD6",2]].forEach(c=>s+=`<path d="${ln(c[0])}" fill="none" stroke="${c[1]}" stroke-width="${c[2]}" stroke-linecap="round"/>`);
+ s+=`<circle cx="${x(9)}" cy="${y(DE[9][0])}" r="4.5" fill="#C04A3B"/><text x="${x(9)-9}" y="${y(DE[9][0])+5}" font-size="10.5" fill="#C04A3B" text-anchor="end">&#9651; Mar dip</text>`;
+ s+=`<text x="4" y="${h-4}" font-size="10" fill="#9A9A93">Jun 2025</text><text x="${w-8}" y="${h-4}" font-size="10" fill="#9A9A93" text-anchor="end">May 2026</text>`;
+ document.getElementById("line").innerHTML=s})();
+(function(){let s="<thead><tr><th class='row'></th>"+HP.map(p=>`<th>${p.slice(5)}</th>`).join("")+"</tr></thead><tbody>";
+ M.forEach(m=>{s+=`<tr><th class='row' scope='row'>${m[0]}</th>`+HM[m[0]].map(v=>`<td><span class="cell" style="background:${col(v)}"></span></td>`).join("")+"</tr>"});
+ document.getElementById("hm").innerHTML=s+"</tbody>"})();
+(function(){let s="<thead><tr><th>Market</th><th class='num'>Revenue</th><th class='num'>Growth</th><th>Status</th></tr></thead><tbody>";
+ M.slice(0,8).forEach(m=>{const st=STAT[m[6]],ic=m[6]=='on'?`<i class="dot" style="background:${st[1]}"></i>`:m[6]=='risk'?`<i class="tri"></i>`:`<i class="sq" style="background:${st[1]}"></i>`;
+ s+=`<tr class="${m[0]=='Germany'?'on':''}"><td>${m[0]}</td><td class="num">${fmtM(m[2])}</td><td class="num" style="color:${m[3]<0?'#C04A3B':'#1C1C1A'}">${m[3]>0?'+':''}${m[3]}%</td><td><span class="stat">${ic}${st[0]}</span></td></tr>`});
+ document.getElementById("tbl").innerHTML=s+"</tbody>"})();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
-import { useId, type InputHTMLAttributes } from 'react';
+import { useId, type ComponentProps } from 'react';
 import { FOCUS_RING } from './focus';
 
-type TextInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
+type TextInputProps = Omit<ComponentProps<'input'>, 'id'> & {
   label: string;
   hint?: string;
   error?: string;

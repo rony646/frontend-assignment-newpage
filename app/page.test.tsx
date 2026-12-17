@@ -49,3 +49,17 @@ test('renders the heat map and the markets table for the region in the URL', asy
   const marketsTable = screen.getByRole('region', { name: 'All markets' });
   expect(within(marketsTable).queryByRole('rowheader', { name: 'Japan' })).toBeNull();
 });
+
+test('keeps generated answers in the assistant rail, apart from the authoritative panels', async () => {
+  setQuery('');
+  render(
+    <ThresholdsProvider>
+      {await HomePage({ searchParams: Promise.resolve({}) })}
+    </ThresholdsProvider>,
+  );
+  const rail = screen.getByRole('complementary', { name: 'Assistant' });
+  const dashboard = screen.getByRole('main');
+  expect(within(rail).getByText('Reading: Portfolio · May 2026')).toBeDefined();
+  expect(within(dashboard).queryByText(/generated/i)).toBeNull();
+  expect(dashboard.contains(rail)).toBe(false);
+});

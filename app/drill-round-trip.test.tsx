@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { ThresholdsProvider } from '@/lib/thresholds/use-thresholds';
+import { LAZY_CHART } from '@/tests/support/lazy';
 import { navigation, setQuery } from '@/tests/support/navigation';
 
 import HomePage from './page';
@@ -50,7 +51,7 @@ test('drills from the portfolio into a market and back up, keeping the period', 
   expect(currentLevel()).toBe('Portfolio');
   expect(within(marketsTable()).getByRole('rowheader', { name: 'Japan' })).toBeDefined();
 
-  fireEvent.click(screen.getByRole('button', { name: /^Germany: attainment/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Germany: attainment/ }, LAZY_CHART));
   const market = lastPushedQuery();
   expect(market).toBe('market=de&period=2026-03');
   rerender(await page(market));

@@ -1,16 +1,23 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useId, useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
+import { ChartPlaceholder } from '@/components/ui/ChartPlaceholder';
 import type { MonthlyDrop, TimeSeriesPoint } from '@/lib/data/time-series';
 import type { Anomaly } from '@/lib/schemas/dataset';
 import { formatCompactCurrency, formatSignedPercent } from '@/lib/format/number';
 import { formatPeriod } from '@/lib/format/period';
 
 import { SeriesLegend } from './SeriesLegend';
-import { TimeSeriesChart } from './TimeSeriesChart';
+import { TIME_SERIES_HEIGHT } from './size';
 import { TimeSeriesTable } from './TimeSeriesTable';
+
+const TimeSeriesChart = dynamic(
+  () => import('./TimeSeriesChart').then((module) => module.TimeSeriesChart),
+  { ssr: false, loading: () => <ChartPlaceholder height={TIME_SERIES_HEIGHT} /> },
+);
 
 type TimeSeriesPanelProps = {
   scopeName: string;

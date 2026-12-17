@@ -14,16 +14,19 @@ export const MAP_KPIS = [
 
 export const SORT_KEYS = ['market', 'revenue', 'target', 'attainment', 'growth'] as const;
 export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
+export const COMPARISONS = ['prior-year', 'prior-month'] as const;
 
 export type View = (typeof VIEWS)[number];
 export type MapKpi = (typeof MAP_KPIS)[number];
 export type SortKey = (typeof SORT_KEYS)[number];
 export type SortDirection = (typeof SORT_DIRECTIONS)[number];
+export type Comparison = (typeof COMPARISONS)[number];
 
 export const DEFAULT_VIEW: View = 'analyst';
 export const DEFAULT_MAP_KPI: MapKpi = 'revenue';
 export const DEFAULT_SORT_KEY: SortKey = 'revenue';
 export const DEFAULT_SORT_DIRECTION: SortDirection = 'desc';
+export const DEFAULT_COMPARISON: Comparison = 'prior-year';
 
 export const URL_PARAM = {
   region: 'region',
@@ -35,7 +38,11 @@ export const URL_PARAM = {
   mapKpi: 'kpi',
   sortKey: 'sort',
   sortDirection: 'dir',
+  comparison: 'vs',
+  attention: 'attention',
 } as const;
+
+const FLAG_ON = '1';
 
 const LIST_SEPARATOR = ',';
 
@@ -51,6 +58,8 @@ export type UrlState = {
   mapKpi: MapKpi;
   sortKey: SortKey;
   sortDirection: SortDirection;
+  comparison: Comparison;
+  attention: boolean;
 };
 
 export type SearchParamsRecord = Record<string, string | string[] | undefined>;
@@ -61,6 +70,7 @@ const viewSchema = z.enum(VIEWS).catch(DEFAULT_VIEW);
 const mapKpiSchema = z.enum(MAP_KPIS).catch(DEFAULT_MAP_KPI);
 const sortKeySchema = z.enum(SORT_KEYS).catch(DEFAULT_SORT_KEY);
 const sortDirectionSchema = z.enum(SORT_DIRECTIONS).catch(DEFAULT_SORT_DIRECTION);
+const comparisonSchema = z.enum(COMPARISONS).catch(DEFAULT_COMPARISON);
 
 export function toSearchParams(record: SearchParamsRecord): URLSearchParams {
   const params = new URLSearchParams();
@@ -104,6 +114,8 @@ export function parseUrlState(params: ReadableParams, catalog: UrlCatalog): UrlS
     mapKpi: mapKpiSchema.parse(params.get(URL_PARAM.mapKpi)),
     sortKey: sortKeySchema.parse(params.get(URL_PARAM.sortKey)),
     sortDirection: sortDirectionSchema.parse(params.get(URL_PARAM.sortDirection)),
+    comparison: comparisonSchema.parse(params.get(URL_PARAM.comparison)),
+    attention: params.get(URL_PARAM.attention) === FLAG_ON,
   };
 }
 
@@ -134,6 +146,12 @@ export function serializeUrlState(state: UrlState, catalog: UrlCatalog): URLSear
   }
   if (state.sortDirection !== DEFAULT_SORT_DIRECTION) {
     params.set(URL_PARAM.sortDirection, state.sortDirection);
+  }
+  if (state.comparison !== DEFAULT_COMPARISON) {
+    params.set(URL_PARAM.comparison, state.comparison);
+  }
+  if (state.attention) {
+    params.set(URL_PARAM.attention, FLAG_ON);
   }
   return params;
 }

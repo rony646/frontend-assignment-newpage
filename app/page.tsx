@@ -5,12 +5,14 @@ import { HeatMap } from '@/components/charts/heat-map/HeatMap';
 import { RadarPanel } from '@/components/charts/radar/RadarPanel';
 import { AssistantRail } from '@/components/chat/AssistantRail';
 import { Breadcrumb } from '@/components/dashboard/Breadcrumb';
+import { KpiTiles } from '@/components/dashboard/KpiTiles';
 import { TimeSeriesPanel } from '@/components/charts/time-series/TimeSeriesPanel';
 import { MarketsTable } from '@/components/dashboard/MarketsTable';
 import { SelectorBar } from '@/components/dashboard/SelectorBar';
 import { ThresholdForm } from '@/components/dashboard/ThresholdForm';
 import { dataset } from '@/lib/data/dataset';
 import { attainmentGrid } from '@/lib/data/heat-map';
+import { kpiTiles } from '@/lib/data/kpi-tiles';
 import { marketMapRows } from '@/lib/data/map';
 import { marketRows } from '@/lib/data/markets-table';
 import { radarComparison } from '@/lib/data/radar';
@@ -45,18 +47,26 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   return (
     <UrlStateProvider catalog={catalog}>
       <Suspense>
-        <div className="grid items-start gap-3.5 p-7.5 xl:grid-cols-[minmax(0,1fr)_404px]">
-          <main className="flex min-w-0 flex-col gap-4">
-            <header className="flex flex-wrap items-center gap-6">
-              <h1 className="text-title">Market Operations</h1>
-              <Breadcrumb />
-            </header>
-            <SelectorBar />
-            <div className="grid gap-3.5 lg:grid-cols-[1.5fr_1fr]">
-              <ChoroplethPanel
-                rows={marketMapRows(dataset, url.period, url.productId)}
-                currency={meta.currency}
-                scopeLabel={scopeLabel(catalog, url.period, url.productId)}
+        <main className="flex flex-col gap-4 p-7.5">
+          <header className="flex flex-wrap items-center gap-6">
+            <h1 className="text-title">Market Operations</h1>
+            <Breadcrumb />
+          </header>
+          <SelectorBar />
+          <KpiTiles
+            tiles={kpiTiles(dataset, scope, url.period, url.comparison)}
+            currency={meta.currency}
+          />
+          <div className="grid gap-3.5 lg:grid-cols-[1.5fr_1fr]">
+            <ChoroplethPanel
+              rows={marketMapRows(dataset, url.period, url.productId)}
+              currency={meta.currency}
+              scopeLabel={scopeLabel(catalog, url.period, url.productId)}
+            />
+            <div className="flex flex-col gap-3.5">
+              <RadarPanel
+                comparison={radarComparison(dataset, url, url.period)}
+                periodLabel={formatPeriod(url.period)}
               />
               <div className="flex flex-col gap-3.5">
                 <RadarPanel

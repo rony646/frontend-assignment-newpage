@@ -1,7 +1,9 @@
 'use client';
 
+import { FilterChip } from '@/components/ui/FilterChip';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { sortMarketRows, type MarketRow } from '@/lib/data/markets-table';
+import { needsAttention } from '@/lib/data/status';
 import { formatCompactCurrency, formatPercent, formatSignedPercent } from '@/lib/format/number';
 import { formatPeriod } from '@/lib/format/period';
 import { useStatusOf } from '@/lib/thresholds/use-thresholds';
@@ -9,6 +11,7 @@ import { useUrlState } from '@/lib/url/use-url-state';
 import type { SortDirection, SortKey } from '@/lib/url/url-state';
 
 const HEADING_ID = 'markets-table-heading';
+export const MARKETS_TABLE_ID = 'markets';
 
 type Column = {
   key: SortKey;
@@ -50,16 +53,25 @@ type MarketsTableProps = {
 export function MarketsTable({ rows, currency, statusPeriod }: MarketsTableProps) {
   const url = useUrlState();
   const statusOf = useStatusOf();
-  const sorted = sortMarketRows(rows, url.sortKey, url.sortDirection);
+  const shown = url.attention
+    ? rows.filter((row) => needsAttention(statusOf(row.statusKpi)))
+    : rows;
+  const sorted = sortMarketRows(shown, url.sortKey, url.sortDirection);
 
   return (
     <section
+      id={MARKETS_TABLE_ID}
       aria-labelledby={HEADING_ID}
-      className="rounded-card border border-line bg-card px-4.5 py-4 shadow-card"
+      className="scroll-mt-4 rounded-card border border-line bg-card px-4.5 py-4 shadow-card"
     >
-      <h2 id={HEADING_ID} className="mb-3 text-section">
-        All markets
-      </h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 id={HEADING_ID} className="text-section">
+          {url.attention ? 'Markets needing attention' : 'All markets'}
+        </h2>
+        {url.attention ? (
+          <FilterChip label="Needs attention" onRemove={() => url.setAttention(false)} />
+        ) : null}
+      </div>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-body">
           <thead>
@@ -97,6 +109,13 @@ export function MarketsTable({ rows, currency, statusPeriod }: MarketsTableProps
             </tr>
           </thead>
           <tbody className="tabular-nums">
+            {sorted.length === 0 ? (
+              <tr>
+                <td colSpan={COLUMNS.length + 1} className="px-2 py-3 text-muted">
+                  No market needs attention.
+                </td>
+              </tr>
+            ) : null}
             {sorted.map((row) => (
               <tr
                 key={row.marketId}

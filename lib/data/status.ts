@@ -21,3 +21,7 @@ export function deriveStatus(kpi: StatusKpi, thresholds: Thresholds): Status {
   }
   return 'on_track';
 }
+
+export function needsAttention(status: Status): boolean {
+  return status !== 'on_track';
+}

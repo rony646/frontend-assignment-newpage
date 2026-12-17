@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { dataset } from '@/lib/data/dataset';
@@ -94,9 +94,47 @@ afterEach(() => {
   cleanup();
   setQuery('');
   vi.unstubAllGlobals();
+  window.localStorage.clear();
 });
 
 describe('AssistantRail', () => {
+  it('collapses and expands, moving focus to the control that brings it back', async () => {
+    render(<AssistantRail />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse assistant' }));
+    const expand = screen.getByRole('button', { name: 'Expand assistant' });
+    await waitFor(() => expect(document.activeElement).toBe(expand));
+    expect(expand.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(expand);
+    const collapse = screen.getByRole('button', { name: 'Collapse assistant' });
+    await waitFor(() => expect(document.activeElement).toBe(collapse));
+    expect(collapse.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('remembers that it was collapsed on the next visit', () => {
+    const { unmount } = render(<AssistantRail />);
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse assistant' }));
+    unmount();
+
+    render(<AssistantRail />);
+    expect(
+      screen.getByRole('button', { name: 'Collapse assistant' }).getAttribute('aria-expanded'),
+    ).toBe('false');
+  });
+
+  it('keeps streaming while collapsed and says it is answering', async () => {
+    const stream = fakeStream();
+    render(<AssistantRail />);
+    askQuestion();
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse assistant' }));
+
+    await stream.send({ type: 'token', value: 'Germany ' });
+    expect(screen.getByText('Answering')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand assistant' }));
+    expect(within(answerCard()).getByText(/Germany/)).toBeDefined();
+  });
+
   it('states the scope it is reading from the URL', () => {
     setQuery('market=de');
     render(<AssistantRail />);

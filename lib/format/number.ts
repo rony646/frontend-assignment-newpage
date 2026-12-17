@@ -5,6 +5,7 @@ const COMPACT_MIN_DECIMALS = 0;
 const FULL_CURRENCY_DECIMALS = 0;
 const PERCENT_DECIMALS = 1;
 const PERCENT_SCALE = 100;
+const POINTS_UNIT = 'pts';
 
 export function formatCurrency(value: number, currency: string): string {
   return new Intl.NumberFormat(LOCALE, {
@@ -49,4 +50,17 @@ export function formatPercent(value: number): string {
 
 export function formatSignedPercent(value: number): string {
   return percentFormat('exceptZero').format(value / PERCENT_SCALE);
+}
+
+export function formatSignedPoints(value: number): string {
+  const points = new Intl.NumberFormat(LOCALE, {
+    minimumFractionDigits: PERCENT_DECIMALS,
+    maximumFractionDigits: PERCENT_DECIMALS,
+    signDisplay: 'exceptZero',
+  }).format(value);
+  return `${points} ${POINTS_UNIT}`;
+}
+
+export function formatSignedCount(value: number): string {
+  return new Intl.NumberFormat(LOCALE, { signDisplay: 'exceptZero' }).format(value);
 }

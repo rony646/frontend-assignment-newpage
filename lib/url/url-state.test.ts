@@ -49,6 +49,8 @@ const portfolio: UrlState = {
   mapKpi: 'revenue',
   sortKey: 'revenue',
   sortDirection: 'desc',
+  comparison: 'prior-year',
+  attention: false,
 };
 
 function parse(query: string): UrlState {
@@ -73,6 +75,8 @@ describe('parseUrlState', () => {
       mapKpi: 'growthPct',
       sortKey: 'revenue',
       sortDirection: 'desc',
+      comparison: 'prior-year',
+      attention: false,
     });
   });
 
@@ -92,9 +96,18 @@ describe('parseUrlState', () => {
     expect(parse('sort=growth&dir=asc')).toMatchObject({ sortKey: 'growth', sortDirection: 'asc' });
   });
 
+  it('reads the comparison period and the attention filter', () => {
+    expect(parse('vs=prior-month&attention=1')).toMatchObject({
+      comparison: 'prior-month',
+      attention: true,
+    });
+  });
+
   it('drops unknown ids, duplicates and unknown enum values', () => {
     expect(
-      parse('region=mars&product=nope&compare=jp,xx,jp,de&view=boss&kpi=units&sort=size&dir=up'),
+      parse(
+        'region=mars&product=nope&compare=jp,xx,jp,de&view=boss&kpi=units&sort=size&dir=up&vs=decade&attention=yes',
+      ),
     ).toEqual({
       ...portfolio,
       compare: ['de', 'jp'],
@@ -109,7 +122,7 @@ describe('serializeUrlState', () => {
 
   it('round-trips a selection through the URL', () => {
     const state = parse(
-      'market=jp&period=2026-04&compare=de&view=executive&kpi=sharePct&sort=market&dir=asc',
+      'market=jp&period=2026-04&compare=de&view=executive&kpi=sharePct&sort=market&dir=asc&vs=prior-month&attention=1',
     );
     const query = serializeUrlState(state, catalog).toString();
     expect(parse(query)).toEqual(state);

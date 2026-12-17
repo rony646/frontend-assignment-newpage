@@ -4,12 +4,14 @@ import { ChoroplethPanel } from '@/components/charts/choropleth/ChoroplethPanel'
 import { HeatMap } from '@/components/charts/heat-map/HeatMap';
 import { RadarPanel } from '@/components/charts/radar/RadarPanel';
 import { Breadcrumb } from '@/components/dashboard/Breadcrumb';
+import { KpiTiles } from '@/components/dashboard/KpiTiles';
 import { TimeSeriesPanel } from '@/components/charts/time-series/TimeSeriesPanel';
 import { MarketsTable } from '@/components/dashboard/MarketsTable';
 import { SelectorBar } from '@/components/dashboard/SelectorBar';
 import { ThresholdForm } from '@/components/dashboard/ThresholdForm';
 import { dataset } from '@/lib/data/dataset';
 import { attainmentGrid } from '@/lib/data/heat-map';
+import { kpiTiles } from '@/lib/data/kpi-tiles';
 import { marketMapRows } from '@/lib/data/map';
 import { marketRows } from '@/lib/data/markets-table';
 import { radarComparison } from '@/lib/data/radar';
@@ -50,6 +52,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             <Breadcrumb />
           </header>
           <SelectorBar />
+          <KpiTiles
+            tiles={kpiTiles(dataset, scope, url.period, url.comparison)}
+            currency={meta.currency}
+          />
           <div className="grid gap-3.5 lg:grid-cols-[1.5fr_1fr]">
             <ChoroplethPanel
               rows={marketMapRows(dataset, url.period, url.productId)}

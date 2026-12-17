@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useMemo, type ReactNode } from 
 
 import {
   parseUrlState,
+  type Comparison,
   serializeUrlState,
   type MapKpi,
   type SortDirection,
@@ -41,13 +42,19 @@ export function useUrlState() {
 
   const state = useMemo(() => parseUrlState(searchParams, catalog), [searchParams, catalog]);
 
+  const hrefFor = useCallback(
+    (change: Partial<UrlState>) => {
+      const query = serializeUrlState({ ...state, ...change }, catalog).toString();
+      return query ? `${pathname}?${query}` : pathname;
+    },
+    [state, catalog, pathname],
+  );
+
   const navigate = useCallback(
     (change: Partial<UrlState>, mode: HistoryMode) => {
-      const query = serializeUrlState({ ...state, ...change }, catalog).toString();
-      const href = query ? `${pathname}?${query}` : pathname;
-      router[mode](href, { scroll: false });
+      router[mode](hrefFor(change), { scroll: false });
     },
-    [state, catalog, pathname, router],
+    [hrefFor, router],
   );
 
   return {
@@ -73,5 +80,8 @@ export function useUrlState() {
     setMapKpi: (mapKpi: MapKpi) => navigate({ mapKpi }, 'replace'),
     setSort: (sortKey: SortKey, sortDirection: SortDirection) =>
       navigate({ sortKey, sortDirection }, 'replace'),
+    setComparison: (comparison: Comparison) => navigate({ comparison }, 'replace'),
+    setAttention: (attention: boolean) => navigate({ attention }, 'replace'),
+    hrefFor,
   };
 }

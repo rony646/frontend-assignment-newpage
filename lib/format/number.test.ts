@@ -4,7 +4,9 @@ import {
   formatCompactNumber,
   formatCurrency,
   formatPercent,
+  formatSignedCount,
   formatSignedPercent,
+  formatSignedPoints,
 } from './number';
 
 const CURRENCY = 'USD';
@@ -96,5 +98,25 @@ describe('formatSignedPercent', () => {
 
   test('drops the sign when a value rounds to zero', () => {
     expect(formatSignedPercent(ROUNDS_TO_ZERO)).toBe('0.0%');
+  });
+});
+
+const SMALL_GAIN_POINTS = 1.18;
+const SMALL_LOSS_POINTS = -0.34;
+const TWO_MORE = 2;
+
+describe('formatSignedPoints', () => {
+  test('signs a change in percentage points', () => {
+    expect(formatSignedPoints(SMALL_GAIN_POINTS)).toBe('+1.2 pts');
+    expect(formatSignedPoints(SMALL_LOSS_POINTS)).toBe('-0.3 pts');
+    expect(formatSignedPoints(0)).toBe('0.0 pts');
+  });
+});
+
+describe('formatSignedCount', () => {
+  test('signs a change in a count', () => {
+    expect(formatSignedCount(TWO_MORE)).toBe('+2');
+    expect(formatSignedCount(-1)).toBe('-1');
+    expect(formatSignedCount(0)).toBe('0');
   });
 });

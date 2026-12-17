@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { PORTFOLIO } from '@/lib/data/aggregate';
+import { PORTFOLIO, type Scope } from '@/lib/data/aggregate';
 import { dataset } from '@/lib/data/dataset';
 import { marketRows } from '@/lib/data/markets-table';
 import { ThresholdsProvider } from '@/lib/thresholds/use-thresholds';
@@ -17,9 +17,11 @@ vi.mock(
 
 afterEach(cleanup);
 
-function renderTable(query: string) {
+const EUROPE: Scope = { ...PORTFOLIO, regionId: 'eu' };
+
+function renderTable(query: string, scope = EUROPE) {
   setQuery(query);
-  const rows = marketRows(dataset, { ...PORTFOLIO, regionId: 'eu' }, dataset.meta.latestPeriod);
+  const rows = marketRows(dataset, scope, dataset.meta.latestPeriod);
   render(
     <UrlStateProvider catalog={dataset}>
       <ThresholdsProvider>
@@ -69,5 +71,20 @@ describe('MarketsTable', () => {
     const cells = within(germany ?? document.body);
     expect(cells.getByText('Off track')).toBeDefined();
     expect(cells.getByText('-9.7%')).toBeDefined();
+  });
+
+  it('narrows to the markets needing attention and clears the filter', () => {
+    renderTable('attention=1', PORTFOLIO);
+    expect(screen.getByRole('heading', { name: 'Markets needing attention' })).toBeDefined();
+    expect(marketOrder()).toEqual([
+      'United Kingdom',
+      'Germany',
+      'France',
+      'Brazil',
+      'Italy',
+      'Spain',
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Needs attention' }));
+    expect(navigation.replace).toHaveBeenCalledWith('/', { scroll: false });
   });
 });

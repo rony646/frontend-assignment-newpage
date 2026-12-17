@@ -1,10 +1,26 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { dataset } from '@/lib/data/dataset';
 import { SUGGESTED_QUESTIONS } from '@/lib/data/suggested-questions';
 import type { StreamEvent } from '@/lib/schemas/stream';
+import { UrlStateProvider } from '@/lib/url/use-url-state';
+import { navigation, setQuery } from '@/tests/support/navigation';
 
-import { AssistantRail } from './AssistantRail';
+import { AssistantRail as Rail } from './AssistantRail';
+
+vi.mock(
+  'next/navigation',
+  async () => (await import('@/tests/support/navigation')).navigationModule,
+);
+
+function AssistantRail({ scopeLabel }: { scopeLabel: string }) {
+  return (
+    <UrlStateProvider catalog={dataset}>
+      <Rail scopeLabel={scopeLabel} />
+    </UrlStateProvider>
+  );
+}
 
 const encoder = new TextEncoder();
 const QUESTION = 'Why did Germany dip in March?';
@@ -47,6 +63,10 @@ function answerCard() {
   return screen.getByRole('article', { name: 'Generated answer' });
 }
 
+function evidence() {
+  return within(answerCard()).getByRole('region', { name: /evidence|no sources/i });
+}
+
 function askQuestion() {
   fireEvent.change(screen.getByLabelText('Ask about the data'), { target: { value: QUESTION } });
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
@@ -54,6 +74,7 @@ function askQuestion() {
 
 afterEach(() => {
   cleanup();
+  setQuery('');
   vi.unstubAllGlobals();
 });
 
@@ -107,5 +128,76 @@ describe('AssistantRail', () => {
 
     expect(stream.requests).toEqual([JSON.stringify({ question: first?.question })]);
     expect(screen.getByText(first?.question ?? '', { selector: 'p' })).toBeDefined();
+  });
+
+  it('places a chip next to the claim and lists the evidence once the answer is done', async () => {
+    const stream = fakeStream();
+    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    askQuestion();
+
+    await stream.send({ type: 'token', value: 'Germany dipped in March. ' });
+    await stream.send({ type: 'token', value: 'The rest held.' });
+    expect(within(answerCard()).queryByText('DE · Mar 2026')).toBeNull();
+    await stream.send({
+      type: 'done',
+      kind: 'normal',
+      citations: [{ marketId: 'de', period: '2026-03', label: 'Germany, March dip' }],
+      confidence: 'high',
+    });
+
+    expect(within(answerCard()).getByText('DE · Mar 2026')).toBeDefined();
+    expect(within(evidence()).getByText('Evidence · 1 source')).toBeDefined();
+    expect(within(evidence()).getByText('Germany, Europe · Mar 2026')).toBeDefined();
+    expect(within(evidence()).getByText('Germany, March dip')).toBeDefined();
+  });
+
+  it('moves the dashboard to the evidence when a source is opened', async () => {
+    setQuery('region=apac');
+    const stream = fakeStream();
+    render(<AssistantRail scopeLabel="APAC · May 2026" />);
+    askQuestion();
+
+    await stream.send({ type: 'token', value: 'Veltrix fell in Germany.' });
+    await stream.send({
+      type: 'done',
+      kind: 'normal',
+      citations: [{ marketId: 'de', productId: 'veltrix', period: '2026-03' }],
+      confidence: 'high',
+    });
+    fireEvent.click(
+      within(evidence()).getByRole('button', { name: 'Open Germany, Europe · Veltrix · Mar 2026' }),
+    );
+
+    expect(navigation.push).toHaveBeenCalledWith('/?market=de&product=veltrix&period=2026-03', {
+      scroll: false,
+    });
+  });
+
+  it('marks an unknown source as unresolved without an Open control', async () => {
+    const stream = fakeStream();
+    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    askQuestion();
+
+    await stream.send({ type: 'token', value: 'Atlantis grew.' });
+    await stream.send({
+      type: 'done',
+      kind: 'normal',
+      citations: [{ marketId: 'atlantis', period: '2026-05' }],
+      confidence: 'medium',
+    });
+
+    expect(within(evidence()).getByText('Unresolved source: atlantis · 2026-05')).toBeDefined();
+    expect(within(evidence()).queryByRole('button')).toBeNull();
+  });
+
+  it('says so when a finished answer cites no sources', async () => {
+    const stream = fakeStream();
+    render(<AssistantRail scopeLabel="Portfolio · May 2026" />);
+    askQuestion();
+
+    await stream.send({ type: 'token', value: 'Hard to say.' });
+    await stream.send({ type: 'done', kind: 'low_confidence', citations: [], confidence: 'low' });
+
+    expect(within(evidence()).getByText('No sources cited')).toBeDefined();
   });
 });

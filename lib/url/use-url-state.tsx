@@ -82,6 +82,7 @@ export function useUrlState() {
       navigate({ sortKey, sortDirection }, 'replace'),
     setComparison: (comparison: Comparison) => navigate({ comparison }, 'replace'),
     setAttention: (attention: boolean) => navigate({ attention }, 'replace'),
+    openScope: (scope: Partial<UrlState>) => navigate(scope, 'push'),
     hrefFor,
   };
 }

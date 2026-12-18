@@ -65,7 +65,7 @@ tests/e2e/           playwright
 - Shareable state lives in the URL: drill path, selection, period and audience mode. The URL is the source of truth for anything a user could send to a colleague.
 - Ephemeral state stays local: in-flight stream, partial text, abort, form drafts.
 - Server state is the dataset, read on the server. There is no refetch, no cache layer and no invalidation.
-- The threshold form is the only mutation, and it uses `useOptimistic` with rollback on failure.
+- The threshold form is the only mutation, and it uses `useActionState` with a pending value shown straight away and rollback on failure.
 
 ## Accessibility
 

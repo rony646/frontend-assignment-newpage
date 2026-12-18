@@ -4,6 +4,8 @@ A streaming assistant and a dashboard over the market dataset from the starter p
 
 Live: https://frontend-assignment-newpage.vercel.app
 
+Walkthrough video: https://drive.google.com/file/d/1OQqXEvhhBd5zkD6aXNdHlvE1jG9nO17X/view?usp=sharing
+
 ## Screenshots
 
 ![Dashboard drilled into Germany: key figures with Germany off track, the attainment map with Germany outlined, and product attainment for Germany](public/screenshots/dashboard-germany.png)
@@ -75,6 +77,8 @@ The only thing that changes data is the threshold form. It updates on screen str
 
 **URL state with** `useSearchParams` **and a typed wrapper, no library.** Every selector reads and writes through it and keeps no copy of its own. I looked at nuqs and passed: for seven parameters a thin wrapper is less to explain than a dependency.
 
+**Zod at the edges, with the types inferred from the schemas.** The thing that actually breaks typing is JSON arriving untyped, so the dataset, the fixtures, the stream events and the threshold form all get parsed on the way in. The form reuses that schema for validation, so the rules live in one place instead of two. To see the optimistic update roll back, set "at risk below" to 99 and save: the new value shows at once, the mock endpoint returns a 500, and the field goes back to what it was with the error next to it.
+
 ## Telling AI output from real data
 
 Answers sit in their own card, tinted and labelled, always with a confidence badge, including when confidence is low or when it refuses to answer. Numbers inside an answer are chips carrying the market and period, and clicking one moves the dashboard to that row. Under each answer there is a list of sources.
@@ -104,19 +108,29 @@ No SDK, no account and no key. Everything goes to two route handlers that check 
 
 To send this to a real collector, replace the `console.info` line in `lib/observability/log-event.ts`. It is a one-line change. `@vercel/speed-insights` would be a reasonable extra on top, not a replacement.
 
+### Build and CI
+
+`.github/workflows/ci.yml` runs on every push and pull request: typecheck, lint, format check, the unit tests, the production build, then the Playwright run. The node and npm caches come from `setup-node`, and the Chromium download is cached by Playwright version so the end to end step does not reinstall a browser on every run. Nothing merges without all of it passing.
+
+The build is a normal Next production build on Vercel, with hashed immutable assets and the page rendered on demand because it reads the search params. On budgets, the one I care about is first load JavaScript: deferring the charts and the atlas took it down by about 40%, and the next step would be enforcing a ceiling in CI so a stray import cannot quietly undo that.
+
 ## Testing
 
-300 unit tests and one end-to-end run.
+340 unit tests and one end-to-end run.
 
 The unit tests cover the maths, the formatters, the stream reader and the components. The numbers are checked against figures I worked out by hand from `data.json`, which is how I know the dashboard is not confidently wrong. The stream cases get the most attention: a cut-off stream, a dropped connection, an abstain, an error with retry, a stop that keeps the text so far.
 
 The end-to-end run is Playwright on Chromium, against a production build: land, drill into a market, ask a question, wait for the stream, click a citation, check the dashboard moved. I picked Playwright because it is light and fast, and one browser is enough signal here.
 
+## Engineering standards
+
+The rules are written down in `AGENTS.md` and the tooling enforces them: strict TypeScript with no `any`, Zod at the edges with the types inferred from the schemas, named constants instead of numbers sitting in the code, and no comments explaining what a well named function already says. ESLint and Prettier are the only source of truth on style, and a lint rule stops `components/ui` from importing data so the boundary cannot rot. Commits follow Conventional Commits, with husky and commitlint checking the message and running typecheck, lint and the tests before a commit lands. I left out a changelog and semver, Storybook, and an ADR folder: useful on a product with a design system and several contributors, noise on a two day take-home.
+
 ## How I used AI to build it
 
 I made the technical decisions first, then designed the screens, then set the project rules, and only then wrote code.
 
-The rules live in the repo. `AGENTS.md` holds the project rules, and I used that name rather than `CLAUDE.md` so they are not tied to one tool. `design/DESIGN.md` is the visual contract — tokens, the attainment scale, spacing, motion — and it ends with a list of questions the agent has to bring to me instead of deciding alone. `design/mock-dashboard.html` is a throwaway mock built on the real numbers, used to settle the layout before any component existed. Nothing imports it. `NOTES.md` is where decisions went as I made them.
+The rules live in the repo. `AGENTS.md` holds the project rules, and I used that name rather than `CLAUDE.md` so they are not tied to one tool. `design/DESIGN.md` is the visual contract, covering tokens, the attainment scale, spacing and motion, and it ends with a list of questions the agent has to bring to me instead of deciding alone. `design/mock-dashboard.html` is a throwaway mock built on the real numbers, used to settle the layout before any component existed. Nothing imports it.
 
 Then I created the tasks in Linear with Claude, 25 of them, each tagged with its phase and its dependencies. Two reasons: traceability, and cutting the work into small pieces so each change arrives as a small PR I can actually review.
 

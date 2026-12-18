@@ -124,7 +124,7 @@ For the code I used Claude Code with several cloud workstreams running at once, 
 
 ## With more time
 
-1. A lighter chart library. Every chart and the map atlas now load after the page, which took the home page's first load from 413 KB to 233 KB of compressed JavaScript on the Vercel deploy, error boundaries and vitals included (12 chunks instead of 8, summed from the chunk requests in Chrome). Recharts is still the largest deferred chunk at 100 KB.
+1. A lighter chart library. Every chart and the map atlas now load after the page, which cut the home page's first load by about 40%, from roughly 450 KB to roughly 270 KB of compressed JavaScript, summed from the chunk requests the deployed page makes. Recharts is still the largest deferred chunk. The absolute figures shift with how you measure, so the 40% is the claim.
 2. Contrast measured properly and axe in CI.
 3. Narrow screens. The layout is built for 1440 and the rail collapses, but I did not design the phone case and would rather say that than ship a guess.
 4. Make the assistant answer from the scope on screen instead of matching a keyword, still from fixtures with no model.
